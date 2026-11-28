@@ -10,12 +10,8 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 
-/**
- * Shows queue statistics as three tiles: Total Registered, Waiting and Served.
- * Total Registered is always Waiting + Served.
- */
-public class StatisticsPanel extends JPanel {
-
+@SuppressWarnings("serial")
+public final class StatisticsPanel extends JPanel {
     private final JLabel totalValue = new JLabel("0", SwingConstants.CENTER);
     private final JLabel waitingValue = new JLabel("0", SwingConstants.CENTER);
     private final JLabel servedValue = new JLabel("0", SwingConstants.CENTER);
@@ -47,7 +43,6 @@ public class StatisticsPanel extends JPanel {
         return tile;
     }
 
-    /** Updates the three numbers. Total is computed here so it always equals waiting + served. */
     public void update(int waiting, int served) {
         totalValue.setText(String.valueOf(waiting + served));
         waitingValue.setText(String.valueOf(waiting));

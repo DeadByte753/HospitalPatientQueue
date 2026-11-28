@@ -39,19 +39,13 @@ import java.awt.geom.RoundRectangle2D;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/**
- * Main dashboard: staff panel at the top, a button bar for every action, and the
- * waiting and served patient tables side by side in the center.
- */
-public class QueueFrame extends JFrame {
-
+@SuppressWarnings("serial")
+public final class QueueFrame extends JFrame {
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final int PRIORITY_COLUMN = 3;
     private static final int ROW_HEIGHT = 34;
 
-    /** How long a served patient takes to move from the waiting panel to the served panel. */
     private static final double ANIMATION_SECONDS = 1.0;
-    /** Timer tick in milliseconds (about 60 frames per second). */
     private static final int ANIMATION_TICK_MS = 16;
 
     private final PatientQueue queue;
@@ -66,14 +60,12 @@ public class QueueFrame extends JFrame {
     private final JLabel statusLabel = new JLabel();
     private final StatisticsPanel statisticsPanel = new StatisticsPanel();
 
-    /** The running serve animation, or null when none is running. */
     private Timer serveAnimation;
 
     public QueueFrame(PatientQueue queue) {
         super("Hospital Patient Queue");
         this.queue = queue;
 
-        // Closing the window goes through the same confirmation as the Exit button.
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override
@@ -83,7 +75,6 @@ public class QueueFrame extends JFrame {
 
             @Override
             public void windowOpened(WindowEvent e) {
-                // A proportional divider position only works once the split pane has a real size.
                 splitPane.setDividerLocation(0.58);
             }
         });
@@ -97,7 +88,6 @@ public class QueueFrame extends JFrame {
 
         add(buildCenterPanel(), BorderLayout.CENTER);
 
-        // Bottom: statistics tiles on the left, "Next / Just served" text beside them.
         statusLabel.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         JPanel bottom = new JPanel(new BorderLayout());
         bottom.setBorder(BorderFactory.createEmptyBorder(0, 4, 4, 4));
@@ -110,8 +100,6 @@ public class QueueFrame extends JFrame {
         setSize(1150, 660);
         setLocationRelativeTo(null);
     }
-
-    // ---------------------------------------------------------------- layout
 
     private JPanel buildButtonBar() {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 6));
@@ -138,9 +126,8 @@ public class QueueFrame extends JFrame {
     private JComponent buildCenterPanel() {
         configureTable(waitingTable, WaitingTableModel.AVATAR_COLUMN);
         configureTable(servedTable, ServedTableModel.AVATAR_COLUMN);
-        waitingTable.getColumnModel().getColumn(4).setPreferredWidth(80); // Status
+        waitingTable.getColumnModel().getColumn(4).setPreferredWidth(80);
 
-        // Waiting panel: table plus a footer with the tie-breaking note and Remove Selected.
         JButton removeButton = new JButton("Remove Selected");
         removeButton.addActionListener(e -> removeSelected());
 
@@ -172,10 +159,6 @@ public class QueueFrame extends JFrame {
         return splitPane;
     }
 
-    /**
-     * Creates a table that draws {@code placeholder} in its middle whenever it has no rows,
-     * so an empty queue shows a clear message instead of a blank area.
-     */
     private static JTable createTable(AbstractTableModel model, String placeholder) {
         return new JTable(model) {
             @Override
@@ -202,7 +185,6 @@ public class QueueFrame extends JFrame {
         };
     }
 
-    /** Shared table setup: single selection, colored priority, centered first column, avatar column. */
     private static void configureTable(JTable table, int avatarColumn) {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setFillsViewportHeight(true);
@@ -221,18 +203,11 @@ public class QueueFrame extends JFrame {
         columns.getColumn(avatarColumn).setMaxWidth(60);
     }
 
-    // --------------------------------------------------------------- actions
-
-    /**
-     * Asks for the patient's ID, name and priority, validates them, then adds the
-     * patient to the waiting queue. On invalid input the errors are listed and the
-     * dialog reopens with what was typed, so nothing has to be re-entered.
-     */
     private void registerPatient() {
         JTextField idField = new JTextField(18);
         JTextField nameField = new JTextField(18);
         JComboBox<Priority> priorityBox = new JComboBox<>(Priority.values());
-        priorityBox.setSelectedIndex(-1); // no default: the user must choose a priority
+        priorityBox.setSelectedIndex(-1);
 
         JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
         form.add(new JLabel("Patient ID:"));
@@ -272,21 +247,14 @@ public class QueueFrame extends JFrame {
         }
     }
 
-    /** Gives the waiting panel most of the width and scrolls it to Rank 1. */
     private void displayWaitingPatients() {
         splitPane.setDividerLocation(0.7);
         waitingTable.scrollRectToVisible(waitingTable.getCellRect(0, 0, true));
     }
 
-    /**
-     * Serves the next patient: PatientQueue.serveNext() calls poll(), marks the patient
-     * Served and adds them to the served list. The patient that poll() returned is then
-     * animated from its row in the waiting panel to its new row in the served panel.
-     * If nobody is waiting, a message is shown and nothing changes.
-     */
     private void serveNextPatient() {
         if (serveAnimation != null) {
-            return; // the previous patient is still moving; the button is disabled meanwhile
+            return;
         }
 
         Patient served = queue.serveNext();
@@ -296,26 +264,16 @@ public class QueueFrame extends JFrame {
             return;
         }
 
-        // Start point: the row where this patient is drawn right now (the table has not
-        // been refreshed yet). This is a lookup by identity, not a re-sort.
         Point from = rowLocationInLayer(waitingTable, waitingModel.rowOf(served));
 
-        // The patient leaves the waiting table as soon as they start moving, and the
-        // statistics update straight away (the served table updates when the card lands).
         waitingModel.setPatients(queue.inOrder());
         updateStatistics();
 
-        // End point: the row the patient will occupy at the bottom of the served table.
         Point to = rowLocationInLayer(servedTable, queue.getServed().size() - 1);
 
         animateToServedPanel(served, from, to);
     }
 
-    /**
-     * Moves a card showing {@code patient} from {@code from} to {@code to} over
-     * ANIMATION_SECONDS using javax.swing.Timer. The patient is passed in; this
-     * method never looks at the queue or its order.
-     */
     private void animateToServedPanel(Patient patient, Point from, Point to) {
         JLayeredPane layer = getLayeredPane();
         MovingPatientCard card = new MovingPatientCard(patient);
@@ -330,10 +288,10 @@ public class QueueFrame extends JFrame {
         serveAnimation.addActionListener(e -> {
             double elapsed = (System.nanoTime() - startNanos) / 1_000_000_000.0;
             double t = Math.min(1.0, elapsed / ANIMATION_SECONDS);
-            double eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // ease in-out
+            double eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
             int x = (int) Math.round(from.x + (to.x - from.x) * eased);
-            int y = (int) Math.round(from.y + (to.y - from.y) * eased - Math.sin(Math.PI * t) * 40); // small arc
+            int y = (int) Math.round(from.y + (to.y - from.y) * eased - Math.sin(Math.PI * t) * 40);
             card.setLocation(x, y);
 
             if (t >= 1.0) {
@@ -347,7 +305,6 @@ public class QueueFrame extends JFrame {
         serveAnimation.start();
     }
 
-    /** Runs when the moving card lands: show the patient in the served table and re-enable the button. */
     private void finishServing(Patient patient) {
         refresh();
         int lastRow = servedModel.getRowCount() - 1;
@@ -359,10 +316,6 @@ public class QueueFrame extends JFrame {
         statusLabel.setText(statusLabel.getText() + "   |   Just served: " + patient.getName());
     }
 
-    /**
-     * Top-left corner of a table row, converted to layered-pane coordinates. Rows that are
-     * scrolled out of view (or not added yet) are clamped to the visible part of the table.
-     */
     private Point rowLocationInLayer(JTable table, int row) {
         Rectangle visible = table.getVisibleRect();
         int y = Math.max(row, 0) * table.getRowHeight();
@@ -370,7 +323,6 @@ public class QueueFrame extends JFrame {
         return SwingUtilities.convertPoint(table, visible.x + 6, y, getLayeredPane());
     }
 
-    /** Finds patients by ID or part of their name, in both the waiting and served lists. */
     private void searchPatient() {
         String text = JOptionPane.showInputDialog(this, "Enter a patient ID or name:",
                 "Search Patient", JOptionPane.QUESTION_MESSAGE);
@@ -378,7 +330,6 @@ public class QueueFrame extends JFrame {
             return;
         }
 
-        // Highlight the first waiting match in the table.
         List<Patient> waitingMatches = queue.searchWaiting(text);
         if (!waitingMatches.isEmpty()) {
             int row = queue.positionOf(waitingMatches.get(0)) - 1;
@@ -390,11 +341,6 @@ public class QueueFrame extends JFrame {
                 "Search Results", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    /**
-     * Builds the Search Patient result text. Matches an exact patient ID or part of a
-     * name (both case-insensitive) across waiting and served patients. Each match shows
-     * its rank (waiting patients only), priority and status; no match gives "Not found".
-     */
     static String formatSearchResults(PatientQueue queue, String text) {
         List<Patient> waitingMatches = queue.searchWaiting(text);
         List<PatientQueue.ServedPatient> servedMatches = queue.searchServed(text);
@@ -420,7 +366,6 @@ public class QueueFrame extends JFrame {
         return message.toString().trim();
     }
 
-    /** Gives the served panel most of the width and scrolls to the most recently served patient. */
     private void displayServedPatients() {
         splitPane.setDividerLocation(0.3);
         int lastRow = servedModel.getRowCount() - 1;
@@ -429,7 +374,6 @@ public class QueueFrame extends JFrame {
         }
     }
 
-    /** Asks for confirmation, then closes the application. */
     private void exitApplication() {
         int choice = JOptionPane.showConfirmDialog(this,
                 "Are you sure you want to exit?", "Exit",
@@ -440,7 +384,6 @@ public class QueueFrame extends JFrame {
         }
     }
 
-    /** Removes the selected waiting patient without serving them. */
     private void removeSelected() {
         int row = waitingTable.getSelectedRow();
         if (row < 0) {
@@ -458,14 +401,12 @@ public class QueueFrame extends JFrame {
         }
     }
 
-    /** Reloads both tables, the statistics and the status text from the queue. */
     private void refresh() {
         waitingModel.setPatients(queue.inOrder());
         servedModel.setServed(queue.getServed());
         updateStatistics();
     }
 
-    /** Updates the statistics tiles and the "Next" text. Called after every action that changes the queue. */
     private void updateStatistics() {
         statisticsPanel.update(queue.size(), queue.getServed().size());
         Patient next = queue.peek();
@@ -474,11 +415,7 @@ public class QueueFrame extends JFrame {
                 : "No waiting patients");
     }
 
-    // ------------------------------------------------------- moving patient
-
-    /** The card that travels across the screen while a patient is being served. */
     private static class MovingPatientCard extends JComponent {
-
         private final Patient patient;
         private final Icon avatar;
 
@@ -497,7 +434,6 @@ public class QueueFrame extends JFrame {
                 int w = getWidth();
                 int h = getHeight();
 
-                // Soft shadow, then the card itself with a border in the priority color.
                 g2.setColor(new Color(0, 0, 0, 40));
                 g2.fill(new RoundRectangle2D.Double(3, 3, w - 4, h - 4, 14, 14));
                 RoundRectangle2D shape = new RoundRectangle2D.Double(0, 0, w - 4, h - 4, 14, 14);
@@ -523,9 +459,6 @@ public class QueueFrame extends JFrame {
         }
     }
 
-    // ---------------------------------------------------------- table models
-
-    /** Shows the priority label in bold, in that priority's color. */
     private static class PriorityRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
@@ -539,15 +472,7 @@ public class QueueFrame extends JFrame {
         }
     }
 
-    /**
-     * Waiting patients, in the order they will be served.
-     *
-     * The list given to setPatients must already be sorted (see PatientQueue.inOrder(),
-     * which copies the PriorityQueue into a list and sorts it with the queue's comparator).
-     * Row 0 is therefore Rank 1, the next patient to be served.
-     */
     private static class WaitingTableModel extends AbstractTableModel {
-
         static final int AVATAR_COLUMN = 5;
         private static final String[] COLUMNS = {"Rank", "Patient ID", "Name", "Priority", "Status", "Avatar"};
         private List<Patient> patients = List.of();
@@ -563,7 +488,6 @@ public class QueueFrame extends JFrame {
             return patients.get(row);
         }
 
-        /** Row currently showing this exact patient object, or -1. Does not sort anything. */
         int rowOf(Patient patient) {
             for (int i = 0; i < patients.size(); i++) {
                 if (patients.get(i) == patient) {
@@ -575,7 +499,6 @@ public class QueueFrame extends JFrame {
 
         @Override
         public Class<?> getColumnClass(int column) {
-            // Icon.class tells JTable to draw the Avatar column as an image, not as text.
             return column == AVATAR_COLUMN ? Icon.class : Object.class;
         }
 
@@ -598,7 +521,7 @@ public class QueueFrame extends JFrame {
         public Object getValueAt(int row, int column) {
             Patient p = patients.get(row);
             return switch (column) {
-                case 0 -> row + 1;                          // Rank 1 = next to be served
+                case 0 -> row + 1;
                 case 1 -> p.getId();
                 case 2 -> p.getName();
                 case 3 -> p.getPriority();
@@ -609,9 +532,7 @@ public class QueueFrame extends JFrame {
         }
     }
 
-    /** Served patients, in the order they were served. */
     private static class ServedTableModel extends AbstractTableModel {
-
         static final int AVATAR_COLUMN = 6;
         private static final String[] COLUMNS = {"#", "ID", "Name", "Priority", "Status", "Served At", "Avatar"};
         private List<PatientQueue.ServedPatient> served = List.of();

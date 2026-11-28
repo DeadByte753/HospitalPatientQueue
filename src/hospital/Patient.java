@@ -2,15 +2,7 @@ package hospital;
 
 import java.util.Objects;
 
-/**
- * Represents a patient in the hospital queue.
- *
- * Patients are identified by their ID and ordered by priority,
- * with tie-breaking by arrival order.
- */
 public class Patient {
-
-    /** Where the patient is in the visit: waiting in the queue, or already served. */
     public enum Status {
         WAITING("Waiting"),
         SERVED("Served");
@@ -31,24 +23,10 @@ public class Patient {
     private final String name;
     private final Priority priority;
 
-    /**
-     * Arrival order: a monotonically increasing sequence number used for tie-breaking.
-     * When two patients have the same priority level, the one with the lower arrivalOrder
-     * (earlier arrival) is treated first.
-     */
     private final long arrivalOrder;
 
-    /** Every patient starts as WAITING; PatientQueue.serveNext() changes it to SERVED. */
     private Status status = Status.WAITING;
 
-    /**
-     * Creates a new patient.
-     *
-     * @param id           unique identifier for this patient
-     * @param name         patient's name
-     * @param priority     triage priority level
-     * @param arrivalOrder sequence number for tie-breaking (lower = arrived earlier)
-     */
     public Patient(String id, String name, Priority priority, long arrivalOrder) {
         this.id = id;
         this.name = name;
@@ -56,44 +34,26 @@ public class Patient {
         this.arrivalOrder = arrivalOrder;
     }
 
-    /**
-     * Returns the unique identifier for this patient.
-     */
     public String getId() {
         return id;
     }
 
-    /**
-     * Returns the patient's name.
-     */
     public String getName() {
         return name;
     }
 
-    /**
-     * Returns the triage priority level.
-     */
     public Priority getPriority() {
         return priority;
     }
 
-    /**
-     * Returns the arrival order sequence number.
-     * Used for tie-breaking when two patients have the same priority.
-     */
     public long getArrivalOrder() {
         return arrivalOrder;
     }
 
-    /** Returns whether the patient is waiting or has been served. */
     public Status getStatus() {
         return status;
     }
 
-    /**
-     * Updates the patient's status. Status is not part of equals/hashCode
-     * (those use the id only), so changing it is safe while in a collection.
-     */
     public void setStatus(Status status) {
         this.status = status;
     }

@@ -3,18 +3,7 @@ package hospital;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Tests for PatientQueue, written as a plain main method because the project uses
- * no external libraries (so no JUnit).
- *
- * Compile and run from the project folder:
- *   javac -d out src/hospital/*.java test/hospital/*.java
- *   java -cp out hospital.PatientQueueTest
- *
- * Prints PASS/FAIL for every check and exits with status 1 if any check fails.
- */
 public class PatientQueueTest {
-
     private static int passed = 0;
     private static int failed = 0;
 
@@ -31,7 +20,6 @@ public class PatientQueueTest {
         System.exit(failed == 0 ? 0 : 1);
     }
 
-    /** Registers A..E in the given order and checks they are served A, D, C, B, E. */
     private static PatientQueue sampleQueue() {
         PatientQueue queue = new PatientQueue();
         queue.admit("A", "Patient A", Priority.HIGH);
@@ -75,7 +63,7 @@ public class PatientQueueTest {
         check(!queue.validateRegistration("  a  ", "Someone Else", Priority.LOW).isEmpty(),
                 "same ID in lower case with spaces is rejected");
 
-        queue.serveNext(); // A is now served
+        queue.serveNext();
         check(!queue.validateRegistration("A", "Someone Else", Priority.LOW).isEmpty(),
                 "ID of a served patient is rejected");
 
@@ -117,7 +105,7 @@ public class PatientQueueTest {
         boolean threw = false;
         try {
             result = queue.serveNext();
-            queue.serveNext(); // twice in a row is also fine
+            queue.serveNext();
         } catch (RuntimeException e) {
             threw = true;
         }
@@ -128,7 +116,6 @@ public class PatientQueueTest {
 
         PatientQueue drained = sampleQueue();
         while (drained.serveNext() != null) {
-            // serve everyone
         }
         int servedBefore = drained.getServed().size();
         check(drained.serveNext() == null && drained.getServed().size() == servedBefore,
@@ -143,8 +130,6 @@ public class PatientQueueTest {
         check(waiting == 0 && served == 0 && waiting + served == 0,
                 "Total Registered, Waiting and Served are all 0");
     }
-
-    // ---------------------------------------------------------------- helpers
 
     private static void section(String title) {
         System.out.println();

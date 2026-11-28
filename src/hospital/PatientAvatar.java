@@ -10,12 +10,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 
-/**
- * Small round avatar for a patient: their initials on a circle in their priority's color.
- * Drawn with Graphics2D, so no image files are needed.
- */
 public class PatientAvatar implements Icon {
-
     private static final int SIZE = 28;
 
     private final String initials;
@@ -26,7 +21,6 @@ public class PatientAvatar implements Icon {
         this.color = patient.getPriority().getColor();
     }
 
-    /** First letter of the first and last words of the name, e.g. "Alice Mae Smith" gives "AS". */
     static String initialsOf(String name) {
         String[] words = name.trim().split("\\s+");
         if (words.length == 0 || words[0].isEmpty()) {

@@ -25,13 +25,8 @@ import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 
-/**
- * Compact header for the dashboard: the app title on the left and a small badge for
- * each group member on the right (a drawn staff character, their full name and role).
- */
-public class StaffPanel extends JPanel {
-
-    /** Staff role shown for a group member; decides how the character is drawn. */
+@SuppressWarnings("serial")
+public final class StaffPanel extends JPanel {
     public enum Role {
         DOCTOR("Doctor"),
         NURSE("Nurse"),
@@ -49,14 +44,9 @@ public class StaffPanel extends JPanel {
         }
     }
 
-    /** One group member: their full name and the staff role they appear as. */
     public record Member(String fullName, Role role) {
     }
 
-    /**
-     * EDIT THIS LIST: replace each placeholder with a group member's full name and
-     * pick their role. Add or remove lines to match the size of your group.
-     */
     public static final List<Member> GROUP_MEMBERS = List.of(
             new Member("[Member 1 Full Name]", Role.DOCTOR),
             new Member("[Member 2 Full Name]", Role.NURSE),
@@ -68,7 +58,6 @@ public class StaffPanel extends JPanel {
     private static final Color HEADER_LIGHT = new Color(0x19, 0x76, 0xD2);
     private static final Color SUBTLE_TEXT = new Color(0xBB, 0xDE, 0xFB);
 
-    /** Size of each staff character in the header (the full drawing is 90 x 100). */
     private static final double FIGURE_SCALE = 0.42;
 
     public StaffPanel(List<Member> members) {
@@ -76,8 +65,6 @@ public class StaffPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
         add(createTitle(), BorderLayout.WEST);
 
-        // A single right-aligned row. Unlike FlowLayout it never wraps a badge onto a
-        // hidden second line; if space runs out, long names are shortened with "...".
         JPanel badges = new JPanel();
         badges.setOpaque(false);
         badges.setLayout(new BoxLayout(badges, BoxLayout.X_AXIS));
@@ -111,7 +98,7 @@ public class StaffPanel extends JPanel {
         JLabel subtitle = new JLabel("Priority triage dashboard");
         subtitle.setForeground(SUBTLE_TEXT);
         subtitle.setFont(subtitle.getFont().deriveFont(12f));
-        subtitle.setBorder(BorderFactory.createEmptyBorder(0, 42, 0, 0)); // line up under the title text
+        subtitle.setBorder(BorderFactory.createEmptyBorder(0, 42, 0, 0));
 
         JPanel panel = new JPanel(new BorderLayout());
         panel.setOpaque(false);
@@ -120,7 +107,6 @@ public class StaffPanel extends JPanel {
         return panel;
     }
 
-    /** A member badge: small character on the left, name and role on the right. */
     private static JPanel createBadge(Member member) {
         JPanel badge = new JPanel(new BorderLayout(6, 0)) {
             @Override
@@ -156,11 +142,10 @@ public class StaffPanel extends JPanel {
 
         badge.add(new StaffFigure(member.role(), FIGURE_SCALE), BorderLayout.WEST);
         badge.add(text, BorderLayout.CENTER);
-        badge.setMaximumSize(badge.getPreferredSize()); // keep BoxLayout from stretching the badge
+        badge.setMaximumSize(badge.getPreferredSize());
         return badge;
     }
 
-    /** White circle with a red medical cross, shown before the title. */
     private static class MedicalCrossIcon implements Icon {
         private static final int SIZE = 32;
 
@@ -190,12 +175,7 @@ public class StaffPanel extends JPanel {
         }
     }
 
-    /**
-     * A simple staff character drawn with Graphics2D shapes. The drawing is designed
-     * on a 90 x 100 grid and scaled to the requested size.
-     */
     private static class StaffFigure extends JComponent {
-
         private static final int BASE_WIDTH = 90;
         private static final int BASE_HEIGHT = 100;
         private static final Color SKIN = new Color(0xF1, 0xC2, 0x7D);
@@ -241,7 +221,6 @@ public class StaffPanel extends JPanel {
 
             switch (role) {
                 case DOCTOR -> {
-                    // White coat over a light blue shirt, with a stethoscope.
                     g2.setColor(Color.WHITE);
                     g2.fill(torso);
                     g2.setColor(OUTLINE);
@@ -259,16 +238,14 @@ public class StaffPanel extends JPanel {
                     g2.fill(new Ellipse2D.Double(cx + 10, 66, 10, 10));
                 }
                 case NURSE -> {
-                    // Teal scrubs with a V-neck.
                     g2.setColor(new Color(0x26, 0xA6, 0x9A));
                     g2.fill(torso);
                     g2.setColor(SKIN);
                     g2.fillPolygon(new Polygon(new int[]{x - 9, x + 9, x}, new int[]{46, 46, 60}, 3));
                     g2.setColor(new Color(0x00, 0x79, 0x6B));
-                    g2.fill(new Rectangle2D.Double(cx + 10, 66, 12, 9)); // pocket
+                    g2.fill(new Rectangle2D.Double(cx + 10, 66, 12, 9));
                 }
                 case RECEPTIONIST -> {
-                    // Navy blazer, white shirt and red tie.
                     g2.setColor(new Color(0x28, 0x35, 0x93));
                     g2.fill(torso);
                     g2.setColor(Color.WHITE);
