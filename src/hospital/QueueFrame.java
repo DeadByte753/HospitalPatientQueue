@@ -78,23 +78,20 @@ public final class QueueFrame extends JFrame {
     }
 
     private JPanel buildButtonBar() {
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 6));
-        bar.add(createButton("Register Patient", this::registerPatient));
-        bar.add(createButton("Display Waiting Patients", this::displayWaitingPatients));
-        serveButton = createButton("Serve Next Patient", this::serveNextPatient);
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        bar.add(withAction(StyledButton.filled("Register Patient", StyledButton.BLUE), this::registerPatient));
+        bar.add(withAction(StyledButton.outlined("Display Waiting Patients", StyledButton.BLUE),
+                this::displayWaitingPatients));
+        serveButton = withAction(StyledButton.filled("Serve Next Patient", StyledButton.GREEN), this::serveNextPatient);
         bar.add(serveButton);
-        bar.add(createButton("Search Patient", this::searchPatient));
-        bar.add(createButton("Display Served Patients", this::displayServedPatients));
-
-        JButton exitButton = createButton("Exit", this::exitApplication);
-        exitButton.setForeground(new Color(0xC6, 0x28, 0x28));
-        bar.add(exitButton);
+        bar.add(withAction(StyledButton.outlined("Search Patient", StyledButton.BLUE), this::searchPatient));
+        bar.add(withAction(StyledButton.outlined("Display Served Patients", StyledButton.BLUE),
+                this::displayServedPatients));
+        bar.add(withAction(StyledButton.filled("Exit", StyledButton.RED), this::exitApplication));
         return bar;
     }
 
-    private static JButton createButton(String text, Runnable action) {
-        JButton button = new JButton(text);
-        button.setFocusPainted(false);
+    private static JButton withAction(JButton button, Runnable action) {
         button.addActionListener(e -> action.run());
         return button;
     }
