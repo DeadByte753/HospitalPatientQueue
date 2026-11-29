@@ -36,12 +36,10 @@ import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.geom.RoundRectangle2D;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @SuppressWarnings("serial")
 public final class QueueFrame extends JFrame {
-    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final int PRIORITY_COLUMN = 3;
     private static final int ROW_HEIGHT = 34;
 
@@ -361,7 +359,7 @@ public final class QueueFrame extends JFrame {
                    .append("    Rank: -")
                    .append("    Priority: ").append(p.getPriority())
                    .append("    Status: ").append(p.getStatus())
-                   .append(" at ").append(TIME_FORMAT.format(s.servedAt())).append("\n\n");
+                   .append(" at ").append(ServedTableModel.TIME_FORMAT.format(s.servedAt())).append("\n\n");
         }
         return message.toString().trim();
     }
@@ -469,114 +467,6 @@ public final class QueueFrame extends JFrame {
                 cell.setForeground(value instanceof Priority priority ? priority.getColor() : Color.BLACK);
             }
             return cell;
-        }
-    }
-
-    private static class WaitingTableModel extends AbstractTableModel {
-        static final int AVATAR_COLUMN = 5;
-        private static final String[] COLUMNS = {"Rank", "Patient ID", "Name", "Priority", "Status", "Avatar"};
-        private List<Patient> patients = List.of();
-        private List<Icon> avatars = List.of();
-
-        void setPatients(List<Patient> patients) {
-            this.patients = patients;
-            this.avatars = patients.stream().<Icon>map(PatientAvatar::new).toList();
-            fireTableDataChanged();
-        }
-
-        Patient getPatientAt(int row) {
-            return patients.get(row);
-        }
-
-        int rowOf(Patient patient) {
-            for (int i = 0; i < patients.size(); i++) {
-                if (patients.get(i) == patient) {
-                    return i;
-                }
-            }
-            return -1;
-        }
-
-        @Override
-        public Class<?> getColumnClass(int column) {
-            return column == AVATAR_COLUMN ? Icon.class : Object.class;
-        }
-
-        @Override
-        public int getRowCount() {
-            return patients.size();
-        }
-
-        @Override
-        public int getColumnCount() {
-            return COLUMNS.length;
-        }
-
-        @Override
-        public String getColumnName(int column) {
-            return COLUMNS[column];
-        }
-
-        @Override
-        public Object getValueAt(int row, int column) {
-            Patient p = patients.get(row);
-            return switch (column) {
-                case 0 -> row + 1;
-                case 1 -> p.getId();
-                case 2 -> p.getName();
-                case 3 -> p.getPriority();
-                case 4 -> row == 0 ? "Next" : p.getStatus().toString();
-                case AVATAR_COLUMN -> avatars.get(row);
-                default -> "";
-            };
-        }
-    }
-
-    private static class ServedTableModel extends AbstractTableModel {
-        static final int AVATAR_COLUMN = 6;
-        private static final String[] COLUMNS = {"#", "ID", "Name", "Priority", "Status", "Served At", "Avatar"};
-        private List<PatientQueue.ServedPatient> served = List.of();
-        private List<Icon> avatars = List.of();
-
-        void setServed(List<PatientQueue.ServedPatient> served) {
-            this.served = served;
-            this.avatars = served.stream().<Icon>map(s -> new PatientAvatar(s.patient())).toList();
-            fireTableDataChanged();
-        }
-
-        @Override
-        public Class<?> getColumnClass(int column) {
-            return column == AVATAR_COLUMN ? Icon.class : Object.class;
-        }
-
-        @Override
-        public int getRowCount() {
-            return served.size();
-        }
-
-        @Override
-        public int getColumnCount() {
-            return COLUMNS.length;
-        }
-
-        @Override
-        public String getColumnName(int column) {
-            return COLUMNS[column];
-        }
-
-        @Override
-        public Object getValueAt(int row, int column) {
-            PatientQueue.ServedPatient s = served.get(row);
-            return switch (column) {
-                case 0 -> row + 1;
-                case 1 -> s.patient().getId();
-                case 2 -> s.patient().getName();
-                case 3 -> s.patient().getPriority();
-                case 4 -> s.patient().getStatus();
-                case 5 -> TIME_FORMAT.format(s.servedAt());
-                case AVATAR_COLUMN -> avatars.get(row);
-                default -> "";
-            };
         }
     }
 }
