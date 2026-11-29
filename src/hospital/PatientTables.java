@@ -5,6 +5,7 @@ import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import java.awt.Color;
 import java.awt.Component;
@@ -17,6 +18,7 @@ import java.awt.RenderingHints;
 final class PatientTables {
     private static final int PRIORITY_COLUMN = 3;
     private static final int ROW_HEIGHT = 34;
+    private static final Color NEXT_ROW_TINT = new Color(0xE8, 0xF5, 0xE9);
 
     private PatientTables() {
     }
@@ -24,6 +26,22 @@ final class PatientTables {
     @SuppressWarnings("serial")
     static JTable createTable(AbstractTableModel model, String placeholder) {
         return new JTable(model) {
+            @Override
+            public Component prepareRenderer(TableCellRenderer renderer, int row, int column) {
+                Component cell = super.prepareRenderer(renderer, row, column);
+                if (!(model instanceof WaitingTableModel waiting)) {
+                    return cell;
+                }
+                boolean next = waiting.isNextRow(convertRowIndexToModel(row));
+                if (next) {
+                    cell.setFont(cell.getFont().deriveFont(Font.BOLD));
+                }
+                if (!isRowSelected(row)) {
+                    cell.setBackground(next ? NEXT_ROW_TINT : getBackground());
+                }
+                return cell;
+            }
+
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);

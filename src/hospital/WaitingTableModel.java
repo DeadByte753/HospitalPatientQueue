@@ -21,6 +21,10 @@ final class WaitingTableModel extends AbstractTableModel {
         return patients.get(row);
     }
 
+    boolean isNextRow(int row) {
+        return row == 0 && !patients.isEmpty();
+    }
+
     int rowOf(Patient patient) {
         for (int i = 0; i < patients.size(); i++) {
             if (patients.get(i) == patient) {
@@ -58,7 +62,7 @@ final class WaitingTableModel extends AbstractTableModel {
             case 1 -> p.getId();
             case 2 -> p.getName();
             case 3 -> p.getPriority();
-            case 4 -> row == 0 ? "Next" : p.getStatus().toString();
+            case 4 -> isNextRow(row) ? "Next" : p.getStatus().toString();
             case AVATAR_COLUMN -> avatars.get(row);
             default -> "";
         };
