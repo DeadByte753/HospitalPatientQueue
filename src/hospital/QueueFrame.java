@@ -11,6 +11,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
+import javax.swing.plaf.basic.BasicSplitPaneUI;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -32,6 +33,8 @@ public final class QueueFrame extends JFrame {
     private final JTable servedTable = PatientTables.createTable(servedModel, "No patients served yet");
 
     private JSplitPane splitPane;
+    private CardPanel waitingCard;
+    private CardPanel servedCard;
     private JButton serveButton;
     private final JLabel statusLabel = new JLabel();
     private final StatisticsPanel statisticsPanel = new StatisticsPanel();
@@ -56,8 +59,10 @@ public final class QueueFrame extends JFrame {
         });
 
         setLayout(new BorderLayout(8, 8));
+        getContentPane().setBackground(CardPanel.PAGE_BACKGROUND);
 
         JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
         top.add(new StaffPanel(StaffPanel.GROUP_MEMBERS), BorderLayout.NORTH);
         top.add(buildButtonBar(), BorderLayout.SOUTH);
         add(top, BorderLayout.NORTH);
@@ -66,7 +71,9 @@ public final class QueueFrame extends JFrame {
 
         statusLabel.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         JPanel bottom = new JPanel(new BorderLayout());
-        bottom.setBorder(BorderFactory.createEmptyBorder(0, 4, 4, 4));
+        bottom.setOpaque(false);
+        statisticsPanel.setOpaque(false);
+        bottom.setBorder(BorderFactory.createEmptyBorder(0, 8, 6, 8));
         bottom.add(statisticsPanel, BorderLayout.WEST);
         bottom.add(statusLabel, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
@@ -79,6 +86,7 @@ public final class QueueFrame extends JFrame {
 
     private JPanel buildButtonBar() {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        bar.setOpaque(false);
         bar.add(withAction(StyledButton.filled("Register Patient", StyledButton.BLUE), this::registerPatient));
         bar.add(withAction(StyledButton.outlined("Display Waiting Patients", StyledButton.BLUE),
                 this::displayWaitingPatients));
@@ -100,6 +108,7 @@ public final class QueueFrame extends JFrame {
         PatientTables.configureTable(waitingTable, WaitingTableModel.AVATAR_COLUMN);
         PatientTables.configureTable(servedTable, ServedTableModel.AVATAR_COLUMN);
         waitingTable.getColumnModel().getColumn(WaitingTableModel.STATUS_COLUMN).setPreferredWidth(80);
+        servedTable.getColumnModel().getColumn(ServedTableModel.SERVED_AT_COLUMN).setMinWidth(84);
 
         JButton removeButton = new JButton("Remove Selected");
         removeButton.addActionListener(e -> removeSelected());
@@ -110,26 +119,33 @@ public final class QueueFrame extends JFrame {
         tieBreakNote.setForeground(Color.DARK_GRAY);
 
         JPanel waitingFooter = new JPanel(new BorderLayout(8, 0));
-        waitingFooter.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
         waitingFooter.add(tieBreakNote, BorderLayout.CENTER);
         waitingFooter.add(removeButton, BorderLayout.EAST);
 
-        JPanel waitingPanel = new JPanel(new BorderLayout(4, 4));
-        waitingPanel.setBorder(BorderFactory.createTitledBorder("Waiting Patients (in order of treatment)"));
-        waitingPanel.add(new JScrollPane(waitingTable), BorderLayout.CENTER);
-        waitingPanel.add(waitingFooter, BorderLayout.SOUTH);
-        waitingPanel.setPreferredSize(new Dimension(680, 300));
+        waitingCard = new CardPanel("in order of treatment", wrapTable(waitingTable), waitingFooter);
+        waitingCard.setPreferredSize(new Dimension(680, 300));
 
-        JPanel servedPanel = new JPanel(new BorderLayout());
-        servedPanel.setBorder(BorderFactory.createTitledBorder("Served Patients (in order served)"));
-        servedPanel.add(new JScrollPane(servedTable), BorderLayout.CENTER);
-        servedPanel.setPreferredSize(new Dimension(450, 300));
+        servedCard = new CardPanel("in order served", wrapTable(servedTable), null);
+        servedCard.setPreferredSize(new Dimension(450, 300));
 
-        splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, waitingPanel, servedPanel);
+        splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, waitingCard, servedCard);
         splitPane.setResizeWeight(0.6);
         splitPane.setContinuousLayout(true);
-        splitPane.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+        splitPane.setDividerSize(12);
+        splitPane.setOpaque(false);
+        splitPane.setBackground(CardPanel.PAGE_BACKGROUND);
+        splitPane.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+        if (splitPane.getUI() instanceof BasicSplitPaneUI ui) {
+            ui.getDivider().setBorder(null);
+        }
         return splitPane;
+    }
+
+    private static JScrollPane wrapTable(JTable table) {
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBorder(BorderFactory.createLineBorder(new Color(0xE6, 0xEA, 0xEF)));
+        scroll.getViewport().setBackground(Color.WHITE);
+        return scroll;
     }
 
     private void registerPatient() {
@@ -247,6 +263,8 @@ public final class QueueFrame extends JFrame {
 
     private void updateStatistics() {
         statisticsPanel.update(queue.size(), queue.getServed().size());
+        waitingCard.setHeading("Waiting · " + waitingModel.getRowCount());
+        servedCard.setHeading("Served · " + servedModel.getRowCount());
         Patient next = queue.peek();
         statusLabel.setText(next != null
                 ? "Next: " + next.getName() + " (" + next.getPriority() + ")"
