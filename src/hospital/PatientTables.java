@@ -1,5 +1,6 @@
 package hospital;
 
+import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
@@ -9,6 +10,7 @@ import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -22,6 +24,12 @@ final class PatientTables {
     private static final int ROW_HEIGHT = 34;
     private static final int PRIORITY_MIN_WIDTH = 82;
     private static final Color NEXT_ROW_TINT = new Color(0xE8, 0xF5, 0xE9);
+    private static final Color STRIPE_ROW = new Color(0xF7, 0xF9, 0xFC);
+    private static final Color SELECTED_ROW = new Color(0xD6, 0xE8, 0xFA);
+    private static final Color HEADER_BACKGROUND = new Color(0xE3, 0xEE, 0xF9);
+    private static final Color HEADER_TEXT = new Color(0x0D, 0x47, 0xA1);
+    private static final Color GRID_LINE = new Color(0xE6, 0xEA, 0xEF);
+    private static final Color TEXT = new Color(0x21, 0x21, 0x21);
 
     private PatientTables() {
     }
@@ -32,15 +40,18 @@ final class PatientTables {
             @Override
             public Component prepareRenderer(TableCellRenderer renderer, int row, int column) {
                 Component cell = super.prepareRenderer(renderer, row, column);
-                if (!(model instanceof WaitingTableModel waiting)) {
-                    return cell;
-                }
-                boolean next = waiting.isNextRow(convertRowIndexToModel(row));
+                boolean next = model instanceof WaitingTableModel waiting
+                        && waiting.isNextRow(convertRowIndexToModel(row));
                 if (next) {
                     cell.setFont(cell.getFont().deriveFont(Font.BOLD));
                 }
-                if (!isRowSelected(row)) {
-                    cell.setBackground(next ? NEXT_ROW_TINT : getBackground());
+                if (isRowSelected(row)) {
+                    cell.setBackground(SELECTED_ROW);
+                    cell.setForeground(TEXT);
+                } else if (next) {
+                    cell.setBackground(NEXT_ROW_TINT);
+                } else {
+                    cell.setBackground(row % 2 == 0 ? Color.WHITE : STRIPE_ROW);
                 }
                 return cell;
             }
@@ -73,7 +84,15 @@ final class PatientTables {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setFillsViewportHeight(true);
         table.getTableHeader().setReorderingAllowed(false);
+        table.getTableHeader().setDefaultRenderer(new HeaderRenderer());
         table.setRowHeight(ROW_HEIGHT);
+        table.setShowVerticalLines(false);
+        table.setShowHorizontalLines(true);
+        table.setGridColor(GRID_LINE);
+        table.setIntercellSpacing(new Dimension(0, 1));
+        table.setForeground(TEXT);
+        table.setSelectionBackground(SELECTED_ROW);
+        table.setSelectionForeground(TEXT);
 
         TableColumnModel columns = table.getColumnModel();
         columns.getColumn(PRIORITY_COLUMN).setCellRenderer(new PriorityRenderer());
@@ -86,6 +105,27 @@ final class PatientTables {
 
         columns.getColumn(avatarColumn).setMinWidth(60);
         columns.getColumn(avatarColumn).setMaxWidth(60);
+    }
+
+    @SuppressWarnings("serial")
+    private static final class HeaderRenderer extends DefaultTableCellRenderer {
+        HeaderRenderer() {
+            setOpaque(true);
+            setBackground(HEADER_BACKGROUND);
+            setForeground(HEADER_TEXT);
+            setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(0, 0, 1, 0, GRID_LINE.darker()),
+                    BorderFactory.createEmptyBorder(6, 6, 6, 6)));
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                                                       boolean hasFocus, int row, int column) {
+            setText(value == null ? "" : value.toString());
+            setFont(table.getFont().deriveFont(Font.BOLD));
+            setHorizontalAlignment(column == 0 ? JLabel.CENTER : JLabel.LEFT);
+            return this;
+        }
     }
 
     @SuppressWarnings("serial")
