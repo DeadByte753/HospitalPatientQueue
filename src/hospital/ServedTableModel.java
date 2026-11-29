@@ -2,12 +2,10 @@ package hospital;
 
 import javax.swing.Icon;
 import javax.swing.table.AbstractTableModel;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @SuppressWarnings("serial")
 final class ServedTableModel extends AbstractTableModel {
-    static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
     static final int AVATAR_COLUMN = 6;
     private static final String[] COLUMNS = {"#", "ID", "Name", "Priority", "Status", "Served At", "Avatar"};
     private List<PatientQueue.ServedPatient> served = List.of();
@@ -48,7 +46,7 @@ final class ServedTableModel extends AbstractTableModel {
             case 2 -> s.patient().getName();
             case 3 -> s.patient().getPriority();
             case 4 -> s.patient().getStatus();
-            case 5 -> TIME_FORMAT.format(s.servedAt());
+            case 5 -> PatientQueue.TIME_FORMAT.format(s.servedAt());
             case AVATAR_COLUMN -> avatars.get(row);
             default -> "";
         };

@@ -258,33 +258,8 @@ public final class QueueFrame extends JFrame {
             waitingTable.scrollRectToVisible(waitingTable.getCellRect(row, 0, true));
         }
 
-        JOptionPane.showMessageDialog(this, formatSearchResults(queue, text),
+        JOptionPane.showMessageDialog(this, queue.formatSearchResults(text),
                 "Search Results", JOptionPane.INFORMATION_MESSAGE);
-    }
-
-    static String formatSearchResults(PatientQueue queue, String text) {
-        List<Patient> waitingMatches = queue.searchWaiting(text);
-        List<PatientQueue.ServedPatient> servedMatches = queue.searchServed(text);
-        if (waitingMatches.isEmpty() && servedMatches.isEmpty()) {
-            return "Not found";
-        }
-
-        StringBuilder message = new StringBuilder();
-        for (Patient p : waitingMatches) {
-            message.append(p.getId()).append("  ").append(p.getName()).append('\n')
-                   .append("    Rank: ").append(queue.positionOf(p))
-                   .append("    Priority: ").append(p.getPriority())
-                   .append("    Status: ").append(p.getStatus()).append("\n\n");
-        }
-        for (PatientQueue.ServedPatient s : servedMatches) {
-            Patient p = s.patient();
-            message.append(p.getId()).append("  ").append(p.getName()).append('\n')
-                   .append("    Rank: -")
-                   .append("    Priority: ").append(p.getPriority())
-                   .append("    Status: ").append(p.getStatus())
-                   .append(" at ").append(ServedTableModel.TIME_FORMAT.format(s.servedAt())).append("\n\n");
-        }
-        return message.toString().trim();
     }
 
     private void displayServedPatients() {

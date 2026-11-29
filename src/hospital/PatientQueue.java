@@ -1,6 +1,7 @@
 package hospital;
 
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -10,6 +11,8 @@ import java.util.PriorityQueue;
 public class PatientQueue {
     public record ServedPatient(Patient patient, LocalTime servedAt) {
     }
+
+    public static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private static final Comparator<Patient> ORDER =
             Comparator.comparingInt((Patient p) -> p.getPriority().getRank())
@@ -102,6 +105,31 @@ public class PatientQueue {
 
     public List<ServedPatient> searchServed(String text) {
         return served.stream().filter(s -> matches(s.patient(), text)).toList();
+    }
+
+    public String formatSearchResults(String text) {
+        List<Patient> waitingMatches = searchWaiting(text);
+        List<ServedPatient> servedMatches = searchServed(text);
+        if (waitingMatches.isEmpty() && servedMatches.isEmpty()) {
+            return "Not found";
+        }
+
+        StringBuilder message = new StringBuilder();
+        for (Patient p : waitingMatches) {
+            message.append(p.getId()).append("  ").append(p.getName()).append('\n')
+                   .append("    Rank: ").append(positionOf(p))
+                   .append("    Priority: ").append(p.getPriority())
+                   .append("    Status: ").append(p.getStatus()).append("\n\n");
+        }
+        for (ServedPatient s : servedMatches) {
+            Patient p = s.patient();
+            message.append(p.getId()).append("  ").append(p.getName()).append('\n')
+                   .append("    Rank: -")
+                   .append("    Priority: ").append(p.getPriority())
+                   .append("    Status: ").append(p.getStatus())
+                   .append(" at ").append(TIME_FORMAT.format(s.servedAt())).append("\n\n");
+        }
+        return message.toString().trim();
     }
 
     private static boolean matches(Patient patient, String text) {
