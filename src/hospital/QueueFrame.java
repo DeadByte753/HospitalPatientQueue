@@ -10,37 +10,26 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
-import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
-import javax.swing.table.AbstractTableModel;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.TableColumnModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.List;
 
 @SuppressWarnings("serial")
 public final class QueueFrame extends JFrame {
-    private static final int PRIORITY_COLUMN = 3;
-    private static final int ROW_HEIGHT = 34;
-
     private final PatientQueue queue;
 
     private final WaitingTableModel waitingModel = new WaitingTableModel();
     private final ServedTableModel servedModel = new ServedTableModel();
-    private final JTable waitingTable = createTable(waitingModel, "No waiting patients");
-    private final JTable servedTable = createTable(servedModel, "No patients served yet");
+    private final JTable waitingTable = PatientTables.createTable(waitingModel, "No waiting patients");
+    private final JTable servedTable = PatientTables.createTable(servedModel, "No patients served yet");
 
     private JSplitPane splitPane;
     private JButton serveButton;
@@ -111,8 +100,8 @@ public final class QueueFrame extends JFrame {
     }
 
     private JComponent buildCenterPanel() {
-        configureTable(waitingTable, WaitingTableModel.AVATAR_COLUMN);
-        configureTable(servedTable, ServedTableModel.AVATAR_COLUMN);
+        PatientTables.configureTable(waitingTable, WaitingTableModel.AVATAR_COLUMN);
+        PatientTables.configureTable(servedTable, ServedTableModel.AVATAR_COLUMN);
         waitingTable.getColumnModel().getColumn(4).setPreferredWidth(80);
 
         JButton removeButton = new JButton("Remove Selected");
@@ -144,50 +133,6 @@ public final class QueueFrame extends JFrame {
         splitPane.setContinuousLayout(true);
         splitPane.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
         return splitPane;
-    }
-
-    private static JTable createTable(AbstractTableModel model, String placeholder) {
-        return new JTable(model) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                if (getRowCount() > 0) {
-                    return;
-                }
-                Graphics2D g2 = (Graphics2D) g.create();
-                try {
-                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
-                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                    g2.setFont(getFont().deriveFont(Font.ITALIC, 14f));
-                    g2.setColor(Color.GRAY);
-                    int textWidth = g2.getFontMetrics().stringWidth(placeholder);
-                    Rectangle visible = getVisibleRect();
-                    g2.drawString(placeholder,
-                            visible.x + (visible.width - textWidth) / 2,
-                            visible.y + visible.height / 2);
-                } finally {
-                    g2.dispose();
-                }
-            }
-        };
-    }
-
-    private static void configureTable(JTable table, int avatarColumn) {
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setFillsViewportHeight(true);
-        table.getTableHeader().setReorderingAllowed(false);
-        table.setRowHeight(ROW_HEIGHT);
-
-        TableColumnModel columns = table.getColumnModel();
-        columns.getColumn(PRIORITY_COLUMN).setCellRenderer(new PriorityRenderer());
-
-        DefaultTableCellRenderer centered = new DefaultTableCellRenderer();
-        centered.setHorizontalAlignment(JLabel.CENTER);
-        columns.getColumn(0).setCellRenderer(centered);
-        columns.getColumn(0).setMaxWidth(50);
-
-        columns.getColumn(avatarColumn).setMinWidth(60);
-        columns.getColumn(avatarColumn).setMaxWidth(60);
     }
 
     private void registerPatient() {
@@ -309,18 +254,5 @@ public final class QueueFrame extends JFrame {
         statusLabel.setText(next != null
                 ? "Next: " + next.getName() + " (" + next.getPriority() + ")"
                 : "No waiting patients");
-    }
-
-    private static class PriorityRenderer extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-                                                       boolean hasFocus, int row, int column) {
-            Component cell = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-            cell.setFont(cell.getFont().deriveFont(Font.BOLD));
-            if (!isSelected) {
-                cell.setForeground(value instanceof Priority priority ? priority.getColor() : Color.BLACK);
-            }
-            return cell;
-        }
     }
 }
