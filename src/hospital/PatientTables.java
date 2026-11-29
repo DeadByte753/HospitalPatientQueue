@@ -18,7 +18,7 @@ import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
 
 final class PatientTables {
-    private static final int PRIORITY_COLUMN = 3;
+    private static final int PRIORITY_COLUMN = 4;
     private static final int ROW_HEIGHT = 34;
     private static final int PRIORITY_MIN_WIDTH = 82;
     private static final Color NEXT_ROW_TINT = new Color(0xE8, 0xF5, 0xE9);

@@ -99,7 +99,7 @@ public final class QueueFrame extends JFrame {
     private JComponent buildCenterPanel() {
         PatientTables.configureTable(waitingTable, WaitingTableModel.AVATAR_COLUMN);
         PatientTables.configureTable(servedTable, ServedTableModel.AVATAR_COLUMN);
-        waitingTable.getColumnModel().getColumn(4).setPreferredWidth(80);
+        waitingTable.getColumnModel().getColumn(WaitingTableModel.STATUS_COLUMN).setPreferredWidth(80);
 
         JButton removeButton = new JButton("Remove Selected");
         removeButton.addActionListener(e -> removeSelected());

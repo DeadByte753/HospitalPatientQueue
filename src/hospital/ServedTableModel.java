@@ -6,8 +6,8 @@ import java.util.List;
 
 @SuppressWarnings("serial")
 final class ServedTableModel extends AbstractTableModel {
-    static final int AVATAR_COLUMN = 6;
-    private static final String[] COLUMNS = {"#", "ID", "Name", "Priority", "Status", "Served At", "Avatar"};
+    static final int AVATAR_COLUMN = 2;
+    private static final String[] COLUMNS = {"#", "ID", "Avatar", "Name", "Priority", "Status", "Served At"};
     private List<PatientQueue.ServedPatient> served = List.of();
     private List<Icon> avatars = List.of();
 
@@ -43,11 +43,11 @@ final class ServedTableModel extends AbstractTableModel {
         return switch (column) {
             case 0 -> row + 1;
             case 1 -> s.patient().getId();
-            case 2 -> s.patient().getName();
-            case 3 -> s.patient().getPriority();
-            case 4 -> s.patient().getStatus();
-            case 5 -> PatientQueue.TIME_FORMAT.format(s.servedAt());
             case AVATAR_COLUMN -> avatars.get(row);
+            case 3 -> s.patient().getName();
+            case 4 -> s.patient().getPriority();
+            case 5 -> s.patient().getStatus();
+            case 6 -> PatientQueue.TIME_FORMAT.format(s.servedAt());
             default -> "";
         };
     }

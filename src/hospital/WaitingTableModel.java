@@ -6,8 +6,9 @@ import java.util.List;
 
 @SuppressWarnings("serial")
 final class WaitingTableModel extends AbstractTableModel {
-    static final int AVATAR_COLUMN = 5;
-    private static final String[] COLUMNS = {"Rank", "Patient ID", "Name", "Priority", "Status", "Avatar"};
+    static final int AVATAR_COLUMN = 2;
+    static final int STATUS_COLUMN = 5;
+    private static final String[] COLUMNS = {"Rank", "Patient ID", "Avatar", "Name", "Priority", "Status"};
     private List<Patient> patients = List.of();
     private List<Icon> avatars = List.of();
 
@@ -60,10 +61,10 @@ final class WaitingTableModel extends AbstractTableModel {
         return switch (column) {
             case 0 -> row + 1;
             case 1 -> p.getId();
-            case 2 -> p.getName();
-            case 3 -> p.getPriority();
-            case 4 -> isNextRow(row) ? "Next" : p.getStatus().toString();
             case AVATAR_COLUMN -> avatars.get(row);
+            case 3 -> p.getName();
+            case 4 -> p.getPriority();
+            case STATUS_COLUMN -> isNextRow(row) ? "Next" : p.getStatus().toString();
             default -> "";
         };
     }
