@@ -1,13 +1,11 @@
 package hospital;
 
 import javax.swing.BorderFactory;
-import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JLayeredPane;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -16,11 +14,9 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableColumnModel;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -35,16 +31,12 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 
 @SuppressWarnings("serial")
 public final class QueueFrame extends JFrame {
     private static final int PRIORITY_COLUMN = 3;
     private static final int ROW_HEIGHT = 34;
-
-    private static final double ANIMATION_SECONDS = 1.0;
-    private static final int ANIMATION_TICK_MS = 16;
 
     private final PatientQueue queue;
 
@@ -58,7 +50,7 @@ public final class QueueFrame extends JFrame {
     private final JLabel statusLabel = new JLabel();
     private final StatisticsPanel statisticsPanel = new StatisticsPanel();
 
-    private Timer serveAnimation;
+    private boolean serving;
 
     public QueueFrame(PatientQueue queue) {
         super("Hospital Patient Queue");
@@ -251,7 +243,7 @@ public final class QueueFrame extends JFrame {
     }
 
     private void serveNextPatient() {
-        if (serveAnimation != null) {
+        if (serving) {
             return;
         }
 
@@ -269,38 +261,12 @@ public final class QueueFrame extends JFrame {
 
         Point to = rowLocationInLayer(servedTable, queue.getServed().size() - 1);
 
-        animateToServedPanel(served, from, to);
-    }
-
-    private void animateToServedPanel(Patient patient, Point from, Point to) {
-        JLayeredPane layer = getLayeredPane();
-        MovingPatientCard card = new MovingPatientCard(patient);
-        card.setSize(card.getPreferredSize());
-        card.setLocation(from);
-        layer.add(card, JLayeredPane.DRAG_LAYER);
-
+        serving = true;
         serveButton.setEnabled(false);
-        long startNanos = System.nanoTime();
-
-        serveAnimation = new Timer(ANIMATION_TICK_MS, null);
-        serveAnimation.addActionListener(e -> {
-            double elapsed = (System.nanoTime() - startNanos) / 1_000_000_000.0;
-            double t = Math.min(1.0, elapsed / ANIMATION_SECONDS);
-            double eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-
-            int x = (int) Math.round(from.x + (to.x - from.x) * eased);
-            int y = (int) Math.round(from.y + (to.y - from.y) * eased - Math.sin(Math.PI * t) * 40);
-            card.setLocation(x, y);
-
-            if (t >= 1.0) {
-                serveAnimation.stop();
-                serveAnimation = null;
-                layer.remove(card);
-                layer.repaint();
-                finishServing(patient);
-            }
+        ServeAnimation.play(getLayeredPane(), served, from, to, () -> {
+            serving = false;
+            finishServing(served);
         });
-        serveAnimation.start();
     }
 
     private void finishServing(Patient patient) {
@@ -411,50 +377,6 @@ public final class QueueFrame extends JFrame {
         statusLabel.setText(next != null
                 ? "Next: " + next.getName() + " (" + next.getPriority() + ")"
                 : "No waiting patients");
-    }
-
-    private static class MovingPatientCard extends JComponent {
-        private final Patient patient;
-        private final Icon avatar;
-
-        MovingPatientCard(Patient patient) {
-            this.patient = patient;
-            this.avatar = new PatientAvatar(patient);
-            setPreferredSize(new Dimension(230, ROW_HEIGHT + 4));
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            try {
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                int w = getWidth();
-                int h = getHeight();
-
-                g2.setColor(new Color(0, 0, 0, 40));
-                g2.fill(new RoundRectangle2D.Double(3, 3, w - 4, h - 4, 14, 14));
-                RoundRectangle2D shape = new RoundRectangle2D.Double(0, 0, w - 4, h - 4, 14, 14);
-                g2.setColor(Color.WHITE);
-                g2.fill(shape);
-                g2.setColor(patient.getPriority().getColor());
-                g2.setStroke(new BasicStroke(2f));
-                g2.draw(shape);
-
-                int iconY = (h - 4 - avatar.getIconHeight()) / 2;
-                avatar.paintIcon(this, g2, 6, iconY);
-
-                int textX = 6 + avatar.getIconWidth() + 8;
-                g2.setColor(Color.BLACK);
-                g2.setFont(getFont().deriveFont(Font.BOLD, 12f));
-                g2.drawString(patient.getName(), textX, 15);
-                g2.setColor(Color.DARK_GRAY);
-                g2.setFont(getFont().deriveFont(Font.PLAIN, 11f));
-                g2.drawString(patient.getId() + "  -  " + patient.getPriority() + "  -  Serving...", textX, 29);
-            } finally {
-                g2.dispose();
-            }
-        }
     }
 
     private static class PriorityRenderer extends DefaultTableCellRenderer {
