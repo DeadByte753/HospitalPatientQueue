@@ -16,6 +16,7 @@ public class PatientQueueTest {
         emptyQueueStatisticsAreZero();
         recursiveCountByPriorityIsCorrect();
         undoUsesLastInFirstOut();
+        shortestRouteUsesFewestCorridors();
 
         System.out.println();
         System.out.println("Results: " + passed + " passed, " + failed + " failed");
@@ -168,6 +169,27 @@ public class PatientQueueTest {
         check(queue.undoLastRegistration().getId().equals("A"), "undo removes A, even though A was already served");
         check(queue.getServed().isEmpty() && queue.isEmpty(), "everything is removed once the stack is empty");
         check(queue.undoLastRegistration() == null, "undo returns null when there is nothing left");
+    }
+
+    private static void shortestRouteUsesFewestCorridors() {
+        section("Hospital map (graph): shortest route with breadth-first search");
+        HospitalMap map = new HospitalMap();
+        map.addCorridor("Entrance", "Triage");
+        map.addCorridor("Triage", "Waiting Room");
+        map.addCorridor("Triage", "Pharmacy");
+        map.addCorridor("Waiting Room", "X-Ray");
+        map.addCorridor("X-Ray", "Ward A");
+        map.addCorridor("Pharmacy", "Ward A");
+        map.addRoom("Morgue"); // a room with no corridors
+
+        check(map.shortestPath("Entrance", "Ward A").equals(List.of("Entrance", "Triage", "Pharmacy", "Ward A")),
+                "shortest route Entrance to Ward A is through Pharmacy (3 corridors, not 4)");
+        check(map.shortestPath("Ward A", "Entrance").equals(List.of("Ward A", "Pharmacy", "Triage", "Entrance")),
+                "corridors work in both directions");
+        check(map.shortestPath("Triage", "Triage").equals(List.of("Triage")),
+                "route from a room to itself is just that room");
+        check(map.shortestPath("Entrance", "Morgue").isEmpty(), "no route to an unconnected room is empty");
+        check(map.shortestPath("Entrance", "Car Park").isEmpty(), "an unknown room gives an empty route");
     }
 
     private static void section(String title) {
