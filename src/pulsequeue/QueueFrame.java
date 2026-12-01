@@ -95,6 +95,7 @@ public final class QueueFrame extends JFrame {
         bar.add(withAction(StyledButton.outlined("Search Patient", StyledButton.BLUE), this::searchPatient));
         bar.add(withAction(StyledButton.outlined("Display Served Patients", StyledButton.BLUE),
                 this::displayServedPatients));
+        bar.add(withAction(StyledButton.outlined("Undo Registration", StyledButton.RED), this::undoRegistration));
         bar.add(withAction(StyledButton.filled("Exit", StyledButton.RED), this::exitApplication));
         return bar;
     }
@@ -225,6 +226,25 @@ public final class QueueFrame extends JFrame {
         int lastRow = servedModel.getRowCount() - 1;
         if (lastRow >= 0) {
             servedTable.scrollRectToVisible(servedTable.getCellRect(lastRow, 0, true));
+        }
+    }
+
+    private void undoRegistration() {
+        if (serving) {
+            return; // an animation is running, so wait until it finishes
+        }
+        Patient last = queue.peekLastRegistration();
+        if (last == null) {
+            JOptionPane.showMessageDialog(this, "There is no registration to undo.",
+                    "Nothing to undo", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        int choice = JOptionPane.showConfirmDialog(this,
+                "Undo the last registration: " + last.getName() + " (" + last.getId() + ")?",
+                "Confirm undo", JOptionPane.YES_NO_OPTION);
+        if (choice == JOptionPane.YES_OPTION) {
+            queue.undoLastRegistration();
+            refresh();
         }
     }
 

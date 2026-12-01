@@ -2,8 +2,10 @@ package pulsequeue;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.PriorityQueue;
@@ -20,6 +22,11 @@ public class PatientQueue {
 
     private final PriorityQueue<Patient> waiting = new PriorityQueue<>(ORDER);
     private final List<ServedPatient> served = new ArrayList<>();
+
+    // Stack of registrations, newest on top. push() puts a new patient on top,
+    // pop() takes the top one off. Undo works like this because the most recent
+    // registration is always the one on top.
+    private final Deque<Patient> registrations = new ArrayDeque<>();
 
     private long arrivalCounter = 0;
 
@@ -55,7 +62,40 @@ public class PatientQueue {
         }
         Patient patient = new Patient(id.trim(), name.trim(), priority, ++arrivalCounter);
         waiting.add(patient);
+        registrations.push(patient); // push: put the new registration on top of the stack
         return patient;
+    }
+
+    /**
+     * Undoes the most recent registration, whether the patient is still waiting or already served.
+     * Uses pop() to take the newest registration off the stack. Patients that were removed some
+     * other way are skipped. Returns the undone patient, or null if there is nothing to undo.
+     */
+    public Patient peekLastRegistration() {
+        // Iterating a Deque goes from the top (newest) down, so this reads the stack without popping.
+        for (Patient p : registrations) {
+            if (isRegistered(p)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private boolean isRegistered(Patient p) {
+        return waiting.contains(p) || served.stream().anyMatch(s -> s.patient() == p);
+    }
+
+    public Patient undoLastRegistration() {
+        while (!registrations.isEmpty()) {
+            Patient last = registrations.pop(); // pop: take the top registration off the stack
+            if (waiting.remove(last)) {
+                return last;
+            }
+            if (served.removeIf(s -> s.patient() == last)) {
+                return last;
+            }
+        }
+        return null;
     }
 
     public Patient serveNext() {

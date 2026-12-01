@@ -15,6 +15,7 @@ public class PatientQueueTest {
         servingFromEmptyQueueIsSafe();
         emptyQueueStatisticsAreZero();
         recursiveCountByPriorityIsCorrect();
+        undoUsesLastInFirstOut();
 
         System.out.println();
         System.out.println("Results: " + passed + " passed, " + failed + " failed");
@@ -146,6 +147,27 @@ public class PatientQueueTest {
                 + queue.countServedByPriority(Priority.MEDIUM)
                 + queue.countServedByPriority(Priority.LOW);
         check(total == queue.getServed().size(), "the three counts add up to the served total");
+    }
+
+    private static void undoUsesLastInFirstOut() {
+        section("Undo last registration (stack, last in, first out)");
+        PatientQueue empty = new PatientQueue();
+        check(empty.undoLastRegistration() == null, "undo on an empty queue returns null");
+
+        PatientQueue queue = sampleQueue();
+        check(queue.undoLastRegistration().getId().equals("E"), "first undo removes E, the newest");
+        check(queue.undoLastRegistration().getId().equals("D"), "second undo removes D");
+        check(queue.size() == 3, "3 waiting patients remain after two undos");
+        check(queue.validateRegistration("E", "Again", Priority.LOW).isEmpty(),
+                "the undone ID E can be used again");
+
+        queue.serveNext(); // serves A, the highest priority left
+        check(queue.undoLastRegistration().getId().equals("C"), "undo still removes C after a serve");
+
+        check(queue.undoLastRegistration().getId().equals("B"), "undo removes B");
+        check(queue.undoLastRegistration().getId().equals("A"), "undo removes A, even though A was already served");
+        check(queue.getServed().isEmpty() && queue.isEmpty(), "everything is removed once the stack is empty");
+        check(queue.undoLastRegistration() == null, "undo returns null when there is nothing left");
     }
 
     private static void section(String title) {
