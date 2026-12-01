@@ -138,6 +138,22 @@ public class PatientQueue {
         arrivalCounter = Math.max(arrivalCounter, patient.getArrivalOrder());
     }
 
+    /**
+     * Rebuilds the undo stack from the patients already in the queue, in arrival order.
+     * Pushing the oldest first leaves the newest arrival on top, so undo removes it first.
+     */
+    public void rebuildUndoStack() {
+        List<Patient> all = new ArrayList<>(waiting);
+        for (ServedPatient s : served) {
+            all.add(s.patient());
+        }
+        all.sort(Comparator.comparingLong(Patient::getArrivalOrder));
+        registrations.clear();
+        for (Patient p : all) {
+            registrations.push(p);
+        }
+    }
+
     public List<Patient> inOrder() {
         List<Patient> list = new ArrayList<>(waiting);
         list.sort(ORDER);

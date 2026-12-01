@@ -82,6 +82,7 @@ public final class PatientStore {
                 skipped++;
             }
         }
+        queue.rebuildUndoStack(); // so Undo works for patients loaded from the file
         return new LoadResult(loaded, skipped, null);
     }
 

@@ -219,6 +219,8 @@ public class PatientQueueTest {
             check(restored.peek().getId().equals("D"), "D is still next after loading");
             check(!restored.validateRegistration("A", "Again", Priority.LOW).isEmpty(),
                     "A's ID is still taken after loading");
+            check(restored.undoLastRegistration().getId().equals("E"),
+                    "undo works after loading and removes E, the newest arrival");
 
             PatientQueue missing = new PatientQueue();
             PatientStore.LoadResult none = PatientStore.load(dir.resolve("no-such-folder").resolve("x.txt"), missing);
