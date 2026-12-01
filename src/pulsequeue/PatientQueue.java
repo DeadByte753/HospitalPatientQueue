@@ -99,6 +99,21 @@ public class PatientQueue {
         return List.copyOf(served);
     }
 
+    /** Counts served patients with the given priority, using recursion over the served list. */
+    public int countServedByPriority(Priority priority) {
+        return countFrom(served, 0, priority);
+    }
+
+    // Recursion: the method calls itself with the next index until it reaches the end of the list.
+    // Base case: index past the end, which returns 0. Each call adds 1 if this patient matches.
+    private static int countFrom(List<ServedPatient> list, int index, Priority priority) {
+        if (index >= list.size()) {
+            return 0;
+        }
+        int here = list.get(index).patient().getPriority() == priority ? 1 : 0;
+        return here + countFrom(list, index + 1, priority);
+    }
+
     public List<Patient> searchWaiting(String text) {
         return inOrder().stream().filter(p -> matches(p, text)).toList();
     }

@@ -14,6 +14,7 @@ public class PatientQueueTest {
         blankFieldsAreRejected();
         servingFromEmptyQueueIsSafe();
         emptyQueueStatisticsAreZero();
+        recursiveCountByPriorityIsCorrect();
 
         System.out.println();
         System.out.println("Results: " + passed + " passed, " + failed + " failed");
@@ -129,6 +130,22 @@ public class PatientQueueTest {
         int served = queue.getServed().size();
         check(waiting == 0 && served == 0 && waiting + served == 0,
                 "Total Registered, Waiting and Served are all 0");
+    }
+
+    private static void recursiveCountByPriorityIsCorrect() {
+        section("Recursive count of served patients by priority");
+        PatientQueue queue = sampleQueue();
+        check(queue.countServedByPriority(Priority.HIGH) == 0, "nothing is counted before anyone is served");
+
+        while (queue.serveNext() != null) {
+        }
+        check(queue.countServedByPriority(Priority.HIGH) == 2, "2 High patients are counted (A and D)");
+        check(queue.countServedByPriority(Priority.MEDIUM) == 1, "1 Medium patient is counted (C)");
+        check(queue.countServedByPriority(Priority.LOW) == 2, "2 Low patients are counted (B and E)");
+        int total = queue.countServedByPriority(Priority.HIGH)
+                + queue.countServedByPriority(Priority.MEDIUM)
+                + queue.countServedByPriority(Priority.LOW);
+        check(total == queue.getServed().size(), "the three counts add up to the served total");
     }
 
     private static void section(String title) {
