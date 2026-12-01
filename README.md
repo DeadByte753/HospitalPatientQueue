@@ -1,4 +1,8 @@
-# Hospital Patient Queue
+# PulseQueue
+
+<p align="center"><img src="docs/logo.png" alt="PulseQueue logo" width="120"></p>
+
+PulseQueue is a hospital patient queue for triage. It keeps the waiting room in priority order.
 
 A desktop app that manages a hospital waiting room as a **priority queue**. Patients are registered with a triage priority (High, Medium or Low). The app always serves the most urgent patient next, and patients with equal priority are served in the order they arrived.
 

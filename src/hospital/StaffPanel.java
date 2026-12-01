@@ -90,7 +90,7 @@ public final class StaffPanel extends JPanel {
     }
 
     private static JPanel createTitle() {
-        JLabel title = new JLabel("Hospital Patient Queue", new MedicalCrossIcon(), JLabel.LEFT);
+        JLabel title = new JLabel("PulseQueue", new MedicalCrossIcon(), JLabel.LEFT);
         title.setIconTextGap(10);
         title.setForeground(Color.WHITE);
         title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));

@@ -42,7 +42,7 @@ public final class QueueFrame extends JFrame {
     private boolean serving;
 
     public QueueFrame(PatientQueue queue) {
-        super("Hospital Patient Queue");
+        super("PulseQueue");
         this.queue = queue;
 
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);

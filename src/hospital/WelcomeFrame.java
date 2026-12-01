@@ -21,7 +21,7 @@ import java.awt.geom.Rectangle2D;
 @SuppressWarnings("serial")
 public final class WelcomeFrame extends JFrame {
     public WelcomeFrame() {
-        super("Hospital Patient Queue");
+        super("PulseQueue");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setContentPane(new BackgroundPanel());
         setSize(640, 420);
@@ -38,7 +38,7 @@ public final class WelcomeFrame extends JFrame {
             setLayout(new BorderLayout());
             setOpaque(true);
 
-            JLabel title = new JLabel("Hospital Patient Queue", SwingConstants.CENTER);
+            JLabel title = new JLabel("PulseQueue", SwingConstants.CENTER);
             title.setFont(new Font("SansSerif", Font.BOLD, 30));
             title.setForeground(new Color(0x0D, 0x47, 0xA1));
             title.setBorder(BorderFactory.createEmptyBorder(40, 10, 0, 10));
