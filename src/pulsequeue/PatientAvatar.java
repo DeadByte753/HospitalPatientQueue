@@ -1,4 +1,4 @@
-package hospital;
+package pulsequeue;
 
 import javax.swing.Icon;
 import java.awt.Color;

@@ -1,4 +1,4 @@
-package hospital;
+package pulsequeue;
 
 import java.awt.Color;
 

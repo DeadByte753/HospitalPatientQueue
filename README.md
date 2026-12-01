@@ -60,8 +60,8 @@ Comparator.comparingInt((Patient p) -> p.getPriority().getRank())   // High=1, M
 From the project folder:
 
 ```bash
-javac -d out src/hospital/*.java
-java -cp out hospital.Main
+javac -d out src/pulsequeue/*.java
+java -cp out pulsequeue.Main
 ```
 
 ## How to run the tests
@@ -69,8 +69,8 @@ java -cp out hospital.Main
 The tests are a plain `main` method, so JUnit isn't needed. Each check prints `PASS` or `FAIL`, and the program exits with code 1 if anything fails.
 
 ```bash
-javac -d out src/hospital/*.java test/hospital/*.java
-java -cp out hospital.PatientQueueTest
+javac -d out src/pulsequeue/*.java test/pulsequeue/*.java
+java -cp out pulsequeue.PatientQueueTest
 ```
 
 They cover:
@@ -84,7 +84,7 @@ They cover:
 
 ```
 HospitalPatientQueue/
-├── src/hospital/
+├── src/pulsequeue/
 │   ├── Main.java              Entry point: opens the welcome screen
 │   ├── WelcomeFrame.java      Opening screen with the Start button
 │   ├── QueueFrame.java        Dashboard: buttons, tables, animation, dialogs
@@ -94,14 +94,14 @@ HospitalPatientQueue/
 │   ├── Patient.java           id, name, priority, arrivalOrder, status
 │   ├── Priority.java          HIGH / MEDIUM / LOW with rank, label and color
 │   └── PatientAvatar.java     Initials avatar colored by priority
-├── test/hospital/
+├── test/pulsequeue/
 │   └── PatientQueueTest.java  Tests (main method, no JUnit)
 └── docs/                      Screenshots used in this README
 ```
 
 ## Adding your group members
 
-Open `src/hospital/StaffPanel.java` and edit the `GROUP_MEMBERS` list. Replace each placeholder with a full name and choose `DOCTOR`, `NURSE` or `RECEPTIONIST`:
+Open `src/pulsequeue/StaffPanel.java` and edit the `GROUP_MEMBERS` list. Replace each placeholder with a full name and choose `DOCTOR`, `NURSE` or `RECEPTIONIST`:
 
 ```java
 public static final List<Member> GROUP_MEMBERS = List.of(

@@ -1,4 +1,4 @@
-package hospital;
+package pulsequeue;
 
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
