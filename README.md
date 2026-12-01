@@ -12,7 +12,7 @@ Built with **Java Swing**, using only the standard JDK. No external libraries.
 
 ## Features
 
-- **Welcome screen**: a hospital-themed opening screen drawn with `Graphics2D`. Click **Start** to open the dashboard.
+- **Welcome screen**: an opening screen with the PulseQueue logo, the tagline and a High / Medium / Low legend, drawn with `Graphics2D`. Click **Start** to open the dashboard.
 - **Register Patient**: enter a patient ID, full name and priority. The form checks that:
   - every field is filled in (spaces alone don't count);
   - the ID isn't already used by a waiting or served patient, ignoring case.
@@ -85,18 +85,26 @@ They cover:
 ```
 HospitalPatientQueue/
 ├── src/pulsequeue/
-│   ├── Main.java              Entry point: opens the welcome screen
-│   ├── WelcomeFrame.java      Opening screen with the Start button
-│   ├── QueueFrame.java        Dashboard: buttons, tables, animation, dialogs
-│   ├── StaffPanel.java        Header with the app title and team member badges
-│   ├── StatisticsPanel.java   Total Registered / Waiting / Served tiles
-│   ├── PatientQueue.java      Priority queue, served history, search, validation
-│   ├── Patient.java           id, name, priority, arrivalOrder, status
-│   ├── Priority.java          HIGH / MEDIUM / LOW with rank, label and color
-│   └── PatientAvatar.java     Initials avatar colored by priority
+│   ├── Main.java                 Entry point: opens the welcome screen
+│   ├── WelcomeFrame.java         Opening screen with the logo and Start button
+│   ├── QueueFrame.java           Dashboard: buttons, tables, dialogs, actions
+│   ├── StaffPanel.java           Header with the app title and team member badges
+│   ├── StatisticsPanel.java      Total Registered / Waiting / Served tiles
+│   ├── PatientQueue.java         Priority queue, served history, search, validation
+│   ├── Patient.java              id, name, priority, arrivalOrder, status
+│   ├── Priority.java             HIGH / MEDIUM / LOW with rank, label and color
+│   ├── RegisterPatientDialog.java  Form for registering a patient
+│   ├── WaitingTableModel.java    Rows and columns for the waiting table
+│   ├── ServedTableModel.java     Rows and columns for the served table
+│   ├── PatientTables.java        Table styling, badges and next-row highlight
+│   ├── ServeAnimation.java       Moving card shown when a patient is served
+│   ├── CardPanel.java            White rounded card with shadow and heading
+│   ├── StyledButton.java         Rounded buttons with hover and press colors
+│   ├── PatientAvatar.java        Initials avatar colored by priority
+│   └── PulseLogo.java            Logo drawn in code at any size
 ├── test/pulsequeue/
-│   └── PatientQueueTest.java  Tests (main method, no JUnit)
-└── docs/                      Screenshots used in this README
+│   └── PatientQueueTest.java     Tests (main method, no JUnit)
+└── docs/                         Logo (logo.png) and screenshots used in this README
 ```
 
 ## Adding your group members
