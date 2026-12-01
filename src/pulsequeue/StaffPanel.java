@@ -48,10 +48,11 @@ public final class StaffPanel extends JPanel {
     }
 
     public static final List<Member> GROUP_MEMBERS = List.of(
-            new Member("[Member 1 Full Name]", Role.DOCTOR),
-            new Member("[Member 2 Full Name]", Role.NURSE),
-            new Member("[Member 3 Full Name]", Role.RECEPTIONIST),
-            new Member("[Member 4 Full Name]", Role.DOCTOR)
+            new Member("Clouie", Role.NURSE),
+            new Member("Ellesha", Role.NURSE),
+            new Member("Emmanuel", Role.RECEPTIONIST),
+            new Member("Justin", Role.DOCTOR),
+            new Member("Xandie", Role.DOCTOR)
     );
 
     private static final Color HEADER_DARK = new Color(0x0D, 0x47, 0xA1);
