@@ -5,6 +5,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import java.awt.Color;
@@ -37,7 +38,16 @@ public final class WelcomeFrame extends JFrame {
 
     private void start() {
         dispose();
-        new QueueFrame(new PatientQueue()).setVisible(true);
+        PatientQueue queue = new PatientQueue();
+        PatientStore.LoadResult result = PatientStore.load(PatientStore.DEFAULT_FILE, queue);
+        if (!result.ok()) {
+            JOptionPane.showMessageDialog(null, result.error() + "\nThe queue will start empty.",
+                    "Could not load patients", JOptionPane.WARNING_MESSAGE);
+        } else if (result.skipped() > 0) {
+            JOptionPane.showMessageDialog(null, result.skipped() + " saved line(s) were broken or duplicated and were skipped.",
+                    "Some patients were skipped", JOptionPane.WARNING_MESSAGE);
+        }
+        new QueueFrame(queue).setVisible(true);
     }
 
     private final class BackgroundPanel extends JPanel {

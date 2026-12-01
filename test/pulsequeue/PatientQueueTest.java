@@ -1,5 +1,8 @@
 package pulsequeue;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,6 +20,7 @@ public class PatientQueueTest {
         recursiveCountByPriorityIsCorrect();
         undoUsesLastInFirstOut();
         shortestRouteUsesFewestCorridors();
+        saveAndLoadKeepPatients();
 
         System.out.println();
         System.out.println("Results: " + passed + " passed, " + failed + " failed");
@@ -190,6 +194,57 @@ public class PatientQueueTest {
                 "route from a room to itself is just that room");
         check(map.shortestPath("Entrance", "Morgue").isEmpty(), "no route to an unconnected room is empty");
         check(map.shortestPath("Entrance", "Car Park").isEmpty(), "an unknown room gives an empty route");
+    }
+
+    private static void saveAndLoadKeepPatients() {
+        section("Save and load patients (text file, java.nio.file)");
+        try {
+            Path dir = Files.createTempDirectory("pulsequeue-test");
+            Path file = dir.resolve("patients.txt");
+
+            PatientQueue original = sampleQueue();
+            original.serveNext(); // A is served
+            PatientStore.save(file, original);
+
+            PatientQueue restored = new PatientQueue();
+            PatientStore.LoadResult result = PatientStore.load(file, restored);
+            check(result.ok() && result.loaded() == 5 && result.skipped() == 0,
+                    "all 5 patients are loaded and nothing is skipped");
+            check(restored.size() == 4 && restored.getServed().size() == 1,
+                    "4 waiting and 1 served patient are restored");
+            check(restored.getServed().get(0).patient().getId().equals("A"),
+                    "the served patient is still A");
+            List<String> ids = restored.inOrder().stream().map(Patient::getId).toList();
+            check(ids.equals(List.of("D", "C", "B", "E")), "waiting order is kept (got " + ids + ")");
+            check(restored.peek().getId().equals("D"), "D is still next after loading");
+            check(!restored.validateRegistration("A", "Again", Priority.LOW).isEmpty(),
+                    "A's ID is still taken after loading");
+
+            PatientQueue missing = new PatientQueue();
+            PatientStore.LoadResult none = PatientStore.load(dir.resolve("no-such-folder").resolve("x.txt"), missing);
+            check(none.ok() && none.loaded() == 0 && missing.isEmpty(),
+                    "a missing file loads as an empty queue without crashing");
+
+            Path notASave = dir.resolve("notes.txt");
+            Files.writeString(notASave, "this is not a save file");
+            PatientQueue wrongFile = new PatientQueue();
+            check(!PatientStore.load(notASave, wrongFile).ok() && wrongFile.isEmpty(),
+                    "a file without the PulseQueue header is reported as an error");
+
+            Path damaged = dir.resolve("damaged.txt");
+            Files.write(damaged, List.of(
+                    "PulseQueue patients v1",
+                    "WAITING\tX1\tValid Name\tHIGH\t1\t",
+                    "WAITING\tX2\tBroken line",
+                    "SERVED\tX3\tName\tLOW\t2\tnot-a-time",
+                    "WAITING\tX1\tDuplicate ID\tLOW\t3\t"));
+            PatientQueue partial = new PatientQueue();
+            PatientStore.LoadResult half = PatientStore.load(damaged, partial);
+            check(half.ok() && half.loaded() == 1 && half.skipped() == 3,
+                    "broken and duplicate lines are skipped and the good line is kept");
+        } catch (IOException e) {
+            check(false, "save and load threw an unexpected error: " + e.getMessage());
+        }
     }
 
     private static void section(String title) {

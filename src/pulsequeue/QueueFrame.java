@@ -12,6 +12,7 @@ import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import javax.swing.plaf.basic.BasicSplitPaneUI;
+import java.io.IOException;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -253,8 +254,18 @@ public final class QueueFrame extends JFrame {
                 "Are you sure you want to exit?", "Exit",
                 JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
         if (choice == JOptionPane.YES_OPTION) {
+            savePatients();
             dispose();
             System.exit(0);
+        }
+    }
+
+    private void savePatients() {
+        try {
+            PatientStore.save(PatientStore.DEFAULT_FILE, queue);
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "Patients could not be saved: " + e.getMessage(),
+                    "Save failed", JOptionPane.ERROR_MESSAGE);
         }
     }
 

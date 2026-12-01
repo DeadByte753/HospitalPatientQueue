@@ -124,6 +124,20 @@ public class PatientQueue {
         return waiting.isEmpty();
     }
 
+    /** Puts a waiting patient back into the queue, used when loading a saved file. */
+    public void restoreWaiting(Patient patient) {
+        patient.setStatus(Patient.Status.WAITING);
+        waiting.add(patient);
+        arrivalCounter = Math.max(arrivalCounter, patient.getArrivalOrder());
+    }
+
+    /** Puts a served patient back into the served list, used when loading a saved file. */
+    public void restoreServed(Patient patient, LocalTime servedAt) {
+        patient.setStatus(Patient.Status.SERVED);
+        served.add(new ServedPatient(patient, servedAt));
+        arrivalCounter = Math.max(arrivalCounter, patient.getArrivalOrder());
+    }
+
     public List<Patient> inOrder() {
         List<Patient> list = new ArrayList<>(waiting);
         list.sort(ORDER);
