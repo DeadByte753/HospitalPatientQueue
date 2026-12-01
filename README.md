@@ -51,6 +51,20 @@ Comparator.comparingInt((Patient p) -> p.getPriority().getRank())   // High=1, M
 
 **Example:** register A (High), B (Low), C (Medium), D (High) and E (Low), in that order. They are served **A, D, C, B, E**.
 
+## Complexity
+
+In the table, **n** is the number of waiting patients and **s** is the number of served patients.
+
+| Operation | Method | Time | Space (extra) | Plain explanation |
+|-----------|--------|------|---------------|-------------------|
+| Duplicate check | `isIdTaken` | O(n + s) | O(1) | It compares the ID with every waiting and served patient. |
+| Register | `admit` | O(n + s) | O(1) | The duplicate check dominates, and then the patient is added to the heap in O(log n). |
+| Insert | `waiting.add` (inside `admit`) | O(log n) | O(1) | The heap moves the new patient up to the right place. |
+| Serve next | `serveNext` | O(log n) | O(1) | It removes the top of the heap and appends to the served list, which takes O(1) on average. |
+| Sorted display | `inOrder` | O(n log n) | O(n) | It copies all waiting patients and sorts the copy. |
+| Search waiting | `searchWaiting` | O(n log n) | O(n) | It sorts the waiting list first, then filters it. |
+| Search served | `searchServed` | O(s) | O(s) in the worst case | It checks every served patient once. |
+
 ## Requirements
 
 - **JDK 17 or newer.** The code uses records, switch expressions and `instanceof` pattern matching.
