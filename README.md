@@ -12,19 +12,22 @@ Built with **Java Swing**, using only the standard JDK. No external libraries.
 
 ## Features
 
-- **Welcome screen**: an opening screen with the PulseQueue logo, the tagline and a High / Medium / Low legend, drawn with `Graphics2D`. Click **Start** to open the dashboard.
-- **Register Patient**: enter a patient ID, full name and priority. The form checks that:
+- **Welcome screen**: the PulseQueue brand on a dark panel, a short introduction to the High / Medium / Low priorities, and a **Start** button that opens the dashboard.
+- **Dashboard layout**: a dark sidebar with every action, a **Next in line** card that shows who will be served next (with a **Serve now** button), four statistic tiles, and the waiting and served tables side by side.
+- **Register Patient**: a dialog with the patient ID, full name, and three priority cards to pick from. It checks that:
   - every field is filled in (spaces alone don't count);
   - the ID isn't already used by a waiting or served patient, ignoring case.
 
-  If something is wrong, it lists every problem and keeps what you typed.
-- **Waiting table**: columns are Rank, Patient ID, Name, Priority, Status and Avatar. **Rank 1** is the next patient to be served.
-- **Serve Next Patient**: takes the next patient off the queue and marks them **Served**. The patient visibly moves from the waiting panel to the served panel over about one second.
-- **Search Patient**: matches an exact ID or part of a name, ignoring case, in both waiting and served patients. Each match shows its rank (if waiting), priority and status. If nothing matches, it shows **Not found**.
+  If something is wrong, it lists every problem at the top of the dialog and keeps what you typed.
+- **Waiting table**: Rank, Patient (avatar, name and ID), Priority and Status. **Rank 1** is the next patient to be served and is highlighted.
+- **Serve Next Patient**: takes the next patient off the queue and marks them **Served**. The patient visibly moves from the waiting table to the served table over about one second.
+- **Search Patient**: matches an exact ID or part of a name, ignoring case, in both waiting and served patients. Each match is shown as a card with its rank (if waiting) or time served, and its priority. If nothing matches, it shows **Not found**.
 - **Display Served Patients**: patients in the order they were served, with the time each one was served.
-- **Statistics**: Total Registered, Waiting and Served. Total always equals Waiting + Served, and the numbers update after every action.
-- **Empty-queue handling**: placeholders in the empty tables, statistics at 0, and Serve Next shows "No patients are waiting" instead of failing.
-- **Team header**: each group member appears as a doctor, nurse or receptionist character with their name.
+- **Undo Registration**: removes the most recent registration, after asking for confirmation.
+- **Statistics**: Total Registered, Waiting, Served and High priority (waiting). Total always equals Waiting + Served, and the numbers update after every action.
+- **Empty-queue handling**: friendly empty states in the tables and the Next in line card, statistics at 0, and Serve Next shows "No patients are waiting" instead of failing.
+- **Care team**: in the sidebar, each group member appears as a doctor, nurse or receptionist character with their name.
+- **Save and load**: patients are saved to `patients.txt` when you exit and loaded again when you start.
 - **Exit** asks for confirmation, and so does closing the window.
 
 <p align="center"><img src="docs/welcome.png" alt="Welcome screen" width="480"></p>
@@ -92,30 +95,45 @@ They cover:
 - that the ranking matches the serve order;
 - rejection of duplicate IDs and blank fields;
 - that serving from an empty queue is safe;
-- zero statistics for an empty queue.
+- zero statistics for an empty queue;
+- the recursive count by priority;
+- undo (last in, first out), also after loading;
+- the shortest route on the hospital map;
+- saving and loading, including missing and broken files.
 
 ## Project structure
 
 ```
 HospitalPatientQueue/
 ├── src/pulsequeue/
-│   ├── Main.java                 Entry point: opens the welcome screen
-│   ├── WelcomeFrame.java         Opening screen with the logo and Start button
-│   ├── QueueFrame.java           Dashboard: buttons, tables, dialogs, actions
-│   ├── StaffPanel.java           Header with the app title and team member badges
-│   ├── StatisticsPanel.java      Total Registered / Waiting / Served tiles
-│   ├── PatientQueue.java         Priority queue, served history, search, validation
-│   ├── Patient.java              id, name, priority, arrivalOrder, status
-│   ├── Priority.java             HIGH / MEDIUM / LOW with rank, label and color
-│   ├── RegisterPatientDialog.java  Form for registering a patient
+│   ├── Main.java                 Entry point: applies the theme and opens the welcome screen
+│   ├── WelcomeFrame.java         Opening screen: brand panel, introduction and Start button
+│   ├── QueueFrame.java           Dashboard window: layout and every action
+│   ├── Sidebar.java              Dark left panel: logo, actions, care team and Exit
+│   ├── SidebarButton.java        Full-width sidebar button with an icon
+│   ├── NextPatientCard.java      "Next in line" card with the Serve now button
+│   ├── StatisticsPanel.java      Total Registered / Waiting / Served / High priority tiles
+│   ├── StaffPanel.java           Care team list and the GROUP_MEMBERS names
+│   ├── RegisterPatientDialog.java  Register dialog with priority cards and inline errors
+│   ├── SearchResultsPanel.java   Search matches shown as cards
 │   ├── WaitingTableModel.java    Rows and columns for the waiting table
 │   ├── ServedTableModel.java     Rows and columns for the served table
-│   ├── PatientTables.java        Table styling, badges and next-row highlight
+│   ├── PatientRows.java          Lets a table cell find the patient on its row
+│   ├── PatientTables.java        Table styling, patient cells, chips and empty states
 │   ├── ServeAnimation.java       Moving card shown when a patient is served
-│   ├── CardPanel.java            White rounded card with shadow and heading
-│   ├── StyledButton.java         Rounded buttons with hover and press colors
-│   ├── PatientAvatar.java        Initials avatar colored by priority
-│   └── PulseLogo.java            Logo drawn in code at any size
+│   ├── Theme.java                Shared colors and fonts
+│   ├── Surface.java              White rounded panel with a soft shadow
+│   ├── CardPanel.java            Card with a title, live count and description
+│   ├── Pill.java                 Rounded label for counts, chips and messages
+│   ├── StyledButton.java         Rounded buttons with hover, focus and disabled states
+│   ├── NavIcon.java              Small line icons drawn in code
+│   ├── PatientAvatar.java        Initials avatar tinted by priority
+│   ├── PulseLogo.java            Logo drawn in code at any size, also the window icon
+│   ├── PatientQueue.java         Priority queue, served history, search, validation, undo
+│   ├── Patient.java              id, name, priority, arrivalOrder, status
+│   ├── Priority.java             HIGH / MEDIUM / LOW with rank, label and color
+│   ├── PatientStore.java         Saves and loads patients.txt
+│   └── HospitalMap.java          Graph of rooms with a breadth-first shortest route
 ├── test/pulsequeue/
 │   └── PatientQueueTest.java     Tests (main method, no JUnit)
 └── docs/                         Logo (logo.png) and screenshots used in this README

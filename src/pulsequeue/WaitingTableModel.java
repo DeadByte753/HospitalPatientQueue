@@ -5,7 +5,7 @@ import javax.swing.table.AbstractTableModel;
 import java.util.List;
 
 @SuppressWarnings("serial")
-final class WaitingTableModel extends AbstractTableModel {
+final class WaitingTableModel extends AbstractTableModel implements PatientRows {
     static final int AVATAR_COLUMN = 2;
     static final int STATUS_COLUMN = 5;
     private static final String[] COLUMNS = {"Rank", "Patient ID", "Avatar", "Name", "Priority", "Status"};
@@ -20,6 +20,11 @@ final class WaitingTableModel extends AbstractTableModel {
 
     Patient getPatientAt(int row) {
         return patients.get(row);
+    }
+
+    @Override
+    public Patient patientAt(int modelRow) {
+        return patients.get(modelRow);
     }
 
     boolean isNextRow(int row) {

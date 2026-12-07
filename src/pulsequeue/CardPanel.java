@@ -1,46 +1,52 @@
 package pulsequeue;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
-import java.awt.Color;
+import java.awt.Component;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.geom.RoundRectangle2D;
 
+/** A white card with a title, a live count, a short description, a body and an optional footer. */
 @SuppressWarnings("serial")
-final class CardPanel extends JPanel {
-    static final Color PAGE_BACKGROUND = new Color(0xEE, 0xF1, 0xF5);
+final class CardPanel extends Surface {
+    private final Pill count = new Pill(Theme.ACCENT_SOFT, Theme.ACCENT_DARK);
 
-    private static final int ARC = 16;
-    private static final int PADDING = 12;
-    private static final Color BORDER = new Color(0xDD, 0xE2, 0xE8);
-    private static final Color HEADING = new Color(0x1F, 0x29, 0x37);
-    private static final Color SUBTITLE = new Color(0x6B, 0x72, 0x80);
+    CardPanel(String title, String subtitle, JComponent body, JComponent footer) {
+        super(new BorderLayout(0, 12));
+        setBorder(BorderFactory.createEmptyBorder(16, 18, 16 + SHADOW, 18));
 
-    private final JLabel heading = new JLabel();
+        JLabel titleLabel = Theme.roomy(new JLabel(title));
+        titleLabel.setFont(Theme.font(Font.BOLD, 16f));
+        titleLabel.setForeground(Theme.TEXT);
 
-    CardPanel(String subtitle, JComponent body, JComponent footer) {
-        super(new BorderLayout(0, 8));
-        setOpaque(false);
-        setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
+        count.setFont(Theme.font(Font.BOLD, 11.5f));
+        count.setBorder(BorderFactory.createEmptyBorder(2, 9, 2, 9));
+        count.setText("0");
 
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 16f));
-        heading.setForeground(HEADING);
+        JPanel titleRow = new JPanel();
+        titleRow.setOpaque(false);
+        titleRow.setLayout(new BoxLayout(titleRow, BoxLayout.X_AXIS));
+        titleRow.add(titleLabel);
+        titleRow.add(Box.createHorizontalStrut(8));
+        titleRow.add(count);
+        titleRow.add(Box.createHorizontalGlue());
+        titleRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel subtitleLabel = new JLabel(subtitle);
-        subtitleLabel.setFont(subtitleLabel.getFont().deriveFont(12f));
-        subtitleLabel.setForeground(SUBTITLE);
+        subtitleLabel.setFont(Theme.font(Font.PLAIN, 12.5f));
+        subtitleLabel.setForeground(Theme.TEXT_MUTED);
+        subtitleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel header = new JPanel(new BorderLayout(10, 0));
+        JPanel header = new JPanel();
         header.setOpaque(false);
-        header.add(heading, BorderLayout.WEST);
-        header.add(subtitleLabel, BorderLayout.CENTER);
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.add(titleRow);
+        header.add(Box.createVerticalStrut(3));
+        header.add(subtitleLabel);
 
         add(header, BorderLayout.NORTH);
         add(body, BorderLayout.CENTER);
@@ -50,23 +56,7 @@ final class CardPanel extends JPanel {
         }
     }
 
-    void setHeading(String text) {
-        heading.setText(text);
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-        Graphics2D g2 = (Graphics2D) g.create();
-        try {
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 1.5, getHeight() - 1.5, ARC, ARC);
-            g2.setColor(Color.WHITE);
-            g2.fill(shape);
-            g2.setColor(BORDER);
-            g2.setStroke(new BasicStroke(1f));
-            g2.draw(shape);
-        } finally {
-            g2.dispose();
-        }
+    void setCount(int value) {
+        count.setText(String.valueOf(value));
     }
 }

@@ -1,50 +1,69 @@
 package pulsequeue;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.plaf.basic.BasicSplitPaneUI;
-import java.io.IOException;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
+/** The main dashboard window: sidebar, next-patient card, statistics and the two tables. */
 @SuppressWarnings("serial")
 public final class QueueFrame extends JFrame {
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter CLOCK_FORMAT = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
+    private static final int ACTIVITY_MS = 6000;
+
     private final PatientQueue queue;
 
     private final WaitingTableModel waitingModel = new WaitingTableModel();
     private final ServedTableModel servedModel = new ServedTableModel();
-    private final JTable waitingTable = PatientTables.createTable(waitingModel, "No waiting patients");
-    private final JTable servedTable = PatientTables.createTable(servedModel, "No patients served yet");
+    private final JTable waitingTable = PatientTables.createTable(waitingModel, "No waiting patients",
+            "Registered patients appear here in treatment order.", NavIcon.Glyph.WAITING);
+    private final JTable servedTable = PatientTables.createTable(servedModel, "No patients served yet",
+            "Served patients are listed here with the time.", NavIcon.Glyph.SERVED);
+
+    private final NextPatientCard nextCard = new NextPatientCard();
+    private final StatisticsPanel statisticsPanel = new StatisticsPanel();
+    private final Pill activity = new Pill(Theme.ACCENT_SOFT, Theme.ACCENT_DARK);
+    private final Pill clock = new Pill(Color.WHITE, Theme.TEXT, Theme.BORDER);
+    private final JLabel dateLabel = new JLabel();
+    private final Timer activityTimer = new Timer(ACTIVITY_MS, e -> activity.setVisible(false));
 
     private JSplitPane splitPane;
     private CardPanel waitingCard;
     private CardPanel servedCard;
-    private JButton serveButton;
-    private final JLabel statusLabel = new JLabel();
-    private final StatisticsPanel statisticsPanel = new StatisticsPanel();
+    private SidebarButton serveNavButton;
 
     private boolean serving;
 
     public QueueFrame(PatientQueue queue) {
         super("PulseQueue");
         this.queue = queue;
+        setIconImages(PulseLogo.windowIcons());
 
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
@@ -55,103 +74,175 @@ public final class QueueFrame extends JFrame {
 
             @Override
             public void windowOpened(WindowEvent e) {
-                splitPane.setDividerLocation(0.58);
+                splitPane.setDividerLocation(0.56);
             }
         });
 
-        setLayout(new BorderLayout(8, 8));
-        getContentPane().setBackground(CardPanel.PAGE_BACKGROUND);
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(Theme.PAGE);
+        root.add(buildSidebar(), BorderLayout.WEST);
+        root.add(buildMain(), BorderLayout.CENTER);
+        setContentPane(root);
 
-        JPanel top = new JPanel(new BorderLayout());
-        top.setOpaque(false);
-        top.add(new StaffPanel(StaffPanel.GROUP_MEMBERS), BorderLayout.NORTH);
-        top.add(buildButtonBar(), BorderLayout.SOUTH);
-        add(top, BorderLayout.NORTH);
-
-        add(buildCenterPanel(), BorderLayout.CENTER);
-
-        statusLabel.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        JPanel bottom = new JPanel(new BorderLayout());
-        bottom.setOpaque(false);
-        statisticsPanel.setOpaque(false);
-        bottom.setBorder(BorderFactory.createEmptyBorder(0, 8, 6, 8));
-        bottom.add(statisticsPanel, BorderLayout.WEST);
-        bottom.add(statusLabel, BorderLayout.CENTER);
-        add(bottom, BorderLayout.SOUTH);
-
+        activityTimer.setRepeats(false);
+        nextCard.onServe(this::serveNextPatient);
         refresh();
+        startClock();
 
-        setSize(1150, 660);
+        setSize(1280, 800);
+        setMinimumSize(new Dimension(1120, 760));
         setLocationRelativeTo(null);
     }
 
-    private JPanel buildButtonBar() {
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+    private JComponent buildSidebar() {
+        Sidebar sidebar = new Sidebar(new StaffPanel(StaffPanel.GROUP_MEMBERS), this::exitApplication);
+        sidebar.addPrimary("Register Patient", NavIcon.Glyph.PLUS, this::registerPatient);
+        sidebar.addSection("QUEUE");
+        serveNavButton = sidebar.addItem("Serve Next Patient", NavIcon.Glyph.SERVE, this::serveNextPatient);
+        sidebar.addItem("Search Patient", NavIcon.Glyph.SEARCH, this::searchPatient);
+        sidebar.addItem("Undo Registration", NavIcon.Glyph.UNDO, this::undoRegistration);
+        sidebar.addSection("VIEW");
+        sidebar.addItem("Display Waiting Patients", NavIcon.Glyph.WAITING, this::displayWaitingPatients);
+        sidebar.addItem("Display Served Patients", NavIcon.Glyph.SERVED, this::displayServedPatients);
+        return sidebar;
+    }
+
+    private JComponent buildMain() {
+        JPanel main = new JPanel(new BorderLayout(0, 18));
+        main.setOpaque(false);
+        main.setBorder(BorderFactory.createEmptyBorder(22, 26, 20, 26));
+        main.add(buildTopBar(), BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new BorderLayout(0, 18));
+        body.setOpaque(false);
+        body.add(buildOverview(), BorderLayout.NORTH);
+        body.add(buildTables(), BorderLayout.CENTER);
+        main.add(body, BorderLayout.CENTER);
+        return main;
+    }
+
+    private JComponent buildTopBar() {
+        JLabel title = Theme.roomy(new JLabel("Patient Queue"));
+        title.setFont(Theme.font(Font.BOLD, 24f));
+        title.setForeground(Theme.TEXT);
+
+        dateLabel.setFont(Theme.font(Font.PLAIN, 13f));
+        dateLabel.setForeground(Theme.TEXT_MUTED);
+
+        JPanel heading = new JPanel();
+        heading.setOpaque(false);
+        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        heading.add(title);
+        heading.add(Box.createVerticalStrut(2));
+        heading.add(dateLabel);
+
+        activity.setFont(Theme.font(Font.BOLD, 12.5f));
+        activity.setBorder(BorderFactory.createEmptyBorder(7, 14, 7, 14));
+        activity.setVisible(false);
+
+        clock.setIcon(new NavIcon(NavIcon.Glyph.CLOCK, Theme.TEXT_MUTED, 15));
+        clock.setFont(Theme.font(Font.BOLD, 12.5f));
+        clock.setBorder(BorderFactory.createEmptyBorder(7, 12, 7, 14));
+
+        JPanel right = new JPanel(new GridBagLayout());
+        right.setOpaque(false);
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(0, 10, 0, 0);
+        right.add(activity, c);
+        right.add(clock, c);
+
+        JPanel bar = new JPanel(new BorderLayout());
         bar.setOpaque(false);
-        bar.add(withAction(StyledButton.filled("Register Patient", StyledButton.BLUE), this::registerPatient));
-        bar.add(withAction(StyledButton.outlined("Display Waiting Patients", StyledButton.BLUE),
-                this::displayWaitingPatients));
-        serveButton = withAction(StyledButton.filled("Serve Next Patient", StyledButton.GREEN), this::serveNextPatient);
-        bar.add(serveButton);
-        bar.add(withAction(StyledButton.outlined("Search Patient", StyledButton.BLUE), this::searchPatient));
-        bar.add(withAction(StyledButton.outlined("Display Served Patients", StyledButton.BLUE),
-                this::displayServedPatients));
-        bar.add(withAction(StyledButton.outlined("Undo Registration", StyledButton.RED), this::undoRegistration));
-        bar.add(withAction(StyledButton.filled("Exit", StyledButton.RED), this::exitApplication));
+        bar.add(heading, BorderLayout.WEST);
+        bar.add(right, BorderLayout.EAST);
         return bar;
     }
 
-    private static JButton withAction(JButton button, Runnable action) {
-        button.addActionListener(e -> action.run());
-        return button;
+    private JComponent buildOverview() {
+        JPanel overview = new JPanel(new GridBagLayout());
+        overview.setOpaque(false);
+        GridBagConstraints c = new GridBagConstraints();
+        c.fill = GridBagConstraints.BOTH;
+        c.weighty = 1;
+        c.gridx = 0;
+        c.weightx = 0.56;
+        nextCard.setPreferredSize(new Dimension(540, 156));
+        overview.add(nextCard, c);
+        c.gridx = 1;
+        c.weightx = 0.44;
+        c.insets = new Insets(0, 16, 0, 0);
+        statisticsPanel.setPreferredSize(new Dimension(420, 156));
+        overview.add(statisticsPanel, c);
+        return overview;
     }
 
-    private JComponent buildCenterPanel() {
-        PatientTables.configureTable(waitingTable, WaitingTableModel.AVATAR_COLUMN);
-        PatientTables.configureTable(servedTable, ServedTableModel.AVATAR_COLUMN);
-        waitingTable.getColumnModel().getColumn(WaitingTableModel.STATUS_COLUMN).setPreferredWidth(80);
-        servedTable.getColumnModel().getColumn(ServedTableModel.SERVED_AT_COLUMN).setMinWidth(84);
+    private JComponent buildTables() {
+        servedTable.getColumnModel().getColumn(ServedTableModel.SERVED_AT_COLUMN).setMinWidth(88);
+        servedTable.getColumnModel().getColumn(ServedTableModel.SERVED_AT_COLUMN).setPreferredWidth(96);
+        PatientTables.configureTable(waitingTable, WaitingTableModel.AVATAR_COLUMN,
+                WaitingTableModel.STATUS_COLUMN, true);
+        PatientTables.configureTable(servedTable, ServedTableModel.AVATAR_COLUMN,
+                ServedTableModel.STATUS_COLUMN, false);
 
-        JButton removeButton = new JButton("Remove Selected");
+        JLabel tieBreakNote = new JLabel("Equal priorities are served in arrival order (first come, first served).");
+        tieBreakNote.setFont(Theme.font(Font.ITALIC, 12f));
+        tieBreakNote.setForeground(Theme.TEXT_MUTED);
+
+        StyledButton removeButton = StyledButton.outlined("Remove Selected", Theme.DANGER);
+        removeButton.setFont(Theme.font(Font.BOLD, 12f));
+        removeButton.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
         removeButton.addActionListener(e -> removeSelected());
-
-        JLabel tieBreakNote = new JLabel(
-                "Note: equal priorities are served in arrival order (first come, first served).");
-        tieBreakNote.setFont(tieBreakNote.getFont().deriveFont(Font.ITALIC));
-        tieBreakNote.setForeground(Color.DARK_GRAY);
 
         JPanel waitingFooter = new JPanel(new BorderLayout(8, 0));
         waitingFooter.add(tieBreakNote, BorderLayout.CENTER);
         waitingFooter.add(removeButton, BorderLayout.EAST);
 
-        waitingCard = new CardPanel("in order of treatment", wrapTable(waitingTable), waitingFooter);
-        waitingCard.setPreferredSize(new Dimension(680, 300));
+        waitingCard = new CardPanel("Waiting", "In order of treatment: highest priority first",
+                PatientTables.wrap(waitingTable), waitingFooter);
+        waitingCard.setMinimumSize(new Dimension(420, 200));
 
-        servedCard = new CardPanel("in order served", wrapTable(servedTable), null);
-        servedCard.setPreferredSize(new Dimension(450, 300));
+        servedCard = new CardPanel("Served", "In the order patients were called",
+                PatientTables.wrap(servedTable), null);
+        servedCard.setMinimumSize(new Dimension(360, 200));
 
         splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, waitingCard, servedCard);
-        splitPane.setResizeWeight(0.6);
+        splitPane.setResizeWeight(0.56);
         splitPane.setContinuousLayout(true);
-        splitPane.setDividerSize(12);
+        splitPane.setDividerSize(16);
         splitPane.setOpaque(false);
-        splitPane.setBackground(CardPanel.PAGE_BACKGROUND);
-        splitPane.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+        splitPane.setBackground(Theme.PAGE);
+        splitPane.setBorder(null);
         if (splitPane.getUI() instanceof BasicSplitPaneUI ui) {
             ui.getDivider().setBorder(null);
+            ui.getDivider().setBackground(Theme.PAGE);
         }
         return splitPane;
     }
 
-    private static JScrollPane wrapTable(JTable table) {
-        JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(BorderFactory.createLineBorder(new Color(0xE6, 0xEA, 0xEF)));
-        scroll.getViewport().setBackground(Color.WHITE);
-        return scroll;
+    private void startClock() {
+        Runnable tick = () -> {
+            LocalDateTime now = LocalDateTime.now();
+            clock.setText(CLOCK_FORMAT.format(now));
+            dateLabel.setText(DATE_FORMAT.format(now));
+        };
+        tick.run();
+        Timer timer = new Timer(1000, e -> tick.run());
+        timer.start();
+    }
+
+    private void showActivity(String message, Color tone) {
+        activity.setText(message);
+        activity.setColors(Theme.tint(tone), Theme.deep(tone));
+        activity.setVisible(true);
+        activityTimer.restart();
     }
 
     private void registerPatient() {
-        RegisterPatientDialog.show(this, queue, this::refresh);
+        RegisterPatientDialog.show(this, queue, patient -> {
+            refresh();
+            showActivity("Registered " + patient.getName() + "  ·  #" + queue.positionOf(patient) + " in line",
+                    Theme.ACCENT);
+        });
     }
 
     private void displayWaitingPatients() {
@@ -178,12 +269,17 @@ public final class QueueFrame extends JFrame {
 
         Point to = rowLocationInLayer(servedTable, queue.getServed().size() - 1);
 
-        serving = true;
-        serveButton.setEnabled(false);
+        setServing(true);
         ServeAnimation.play(getLayeredPane(), served, from, to, () -> {
-            serving = false;
+            setServing(false);
             finishServing(served);
         });
+    }
+
+    private void setServing(boolean value) {
+        serving = value;
+        serveNavButton.setEnabled(!value);
+        nextCard.setServeEnabled(!value && queue.peek() != null);
     }
 
     private void finishServing(Patient patient) {
@@ -193,8 +289,7 @@ public final class QueueFrame extends JFrame {
             servedTable.setRowSelectionInterval(lastRow, lastRow);
             servedTable.scrollRectToVisible(servedTable.getCellRect(lastRow, 0, true));
         }
-        serveButton.setEnabled(true);
-        statusLabel.setText(statusLabel.getText() + "   |   Just served: " + patient.getName());
+        showActivity("Served " + patient.getName(), Priority.LOW.getColor());
     }
 
     private Point rowLocationInLayer(JTable table, int row) {
@@ -212,18 +307,25 @@ public final class QueueFrame extends JFrame {
         }
 
         List<Patient> waitingMatches = queue.searchWaiting(text);
+        List<PatientQueue.ServedPatient> servedMatches = queue.searchServed(text);
         if (!waitingMatches.isEmpty()) {
             int row = queue.positionOf(waitingMatches.get(0)) - 1;
             waitingTable.setRowSelectionInterval(row, row);
             waitingTable.scrollRectToVisible(waitingTable.getCellRect(row, 0, true));
         }
 
-        JOptionPane.showMessageDialog(this, queue.formatSearchResults(text),
-                "Search Results", JOptionPane.INFORMATION_MESSAGE);
+        if (waitingMatches.isEmpty() && servedMatches.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Not found: no patient matches \"" + text.trim() + "\".",
+                    "Search Results", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        JOptionPane.showMessageDialog(this,
+                new SearchResultsPanel(queue, text, waitingMatches, servedMatches),
+                "Search Results", JOptionPane.PLAIN_MESSAGE);
     }
 
     private void displayServedPatients() {
-        splitPane.setDividerLocation(0.3);
+        splitPane.setDividerLocation(0.35);
         int lastRow = servedModel.getRowCount() - 1;
         if (lastRow >= 0) {
             servedTable.scrollRectToVisible(servedTable.getCellRect(lastRow, 0, true));
@@ -246,6 +348,7 @@ public final class QueueFrame extends JFrame {
         if (choice == JOptionPane.YES_OPTION) {
             queue.undoLastRegistration();
             refresh();
+            showActivity("Undid registration of " + last.getName(), Priority.MEDIUM.getColor());
         }
     }
 
@@ -272,7 +375,7 @@ public final class QueueFrame extends JFrame {
     private void removeSelected() {
         int row = waitingTable.getSelectedRow();
         if (row < 0) {
-            JOptionPane.showMessageDialog(this, "Select a patient in the queue first.",
+            JOptionPane.showMessageDialog(this, "Select a patient in the waiting table first.",
                     "Nothing selected", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
@@ -283,6 +386,7 @@ public final class QueueFrame extends JFrame {
         if (choice == JOptionPane.YES_OPTION) {
             queue.remove(patient);
             refresh();
+            showActivity("Removed " + patient.getName(), Theme.DANGER);
         }
     }
 
@@ -293,12 +397,13 @@ public final class QueueFrame extends JFrame {
     }
 
     private void updateStatistics() {
-        statisticsPanel.update(queue.size(), queue.getServed().size());
-        waitingCard.setHeading("Waiting · " + waitingModel.getRowCount());
-        servedCard.setHeading("Served · " + servedModel.getRowCount());
-        Patient next = queue.peek();
-        statusLabel.setText(next != null
-                ? "Next: " + next.getName() + " (" + next.getPriority() + ")"
-                : "No waiting patients");
+        int highWaiting = (int) queue.inOrder().stream()
+                .filter(p -> p.getPriority() == Priority.HIGH)
+                .count();
+        statisticsPanel.update(queue.size(), queue.getServed().size(), highWaiting);
+        waitingCard.setCount(waitingModel.getRowCount());
+        servedCard.setCount(servedModel.getRowCount());
+        nextCard.update(queue.peek(), queue.size());
+        nextCard.setServeEnabled(!serving && queue.peek() != null);
     }
 }

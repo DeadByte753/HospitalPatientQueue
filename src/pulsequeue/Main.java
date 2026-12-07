@@ -10,7 +10,8 @@ public class Main {
                 UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
             } catch (Exception ignored) {
             }
+            Theme.install();
             new WelcomeFrame().setVisible(true);
         });
     }
-}   
+}

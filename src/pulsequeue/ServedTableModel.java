@@ -5,8 +5,9 @@ import javax.swing.table.AbstractTableModel;
 import java.util.List;
 
 @SuppressWarnings("serial")
-final class ServedTableModel extends AbstractTableModel {
+final class ServedTableModel extends AbstractTableModel implements PatientRows {
     static final int AVATAR_COLUMN = 2;
+    static final int STATUS_COLUMN = 5;
     static final int SERVED_AT_COLUMN = 6;
     private static final String[] COLUMNS = {"#", "ID", "Avatar", "Name", "Priority", "Status", "Served At"};
     private List<PatientQueue.ServedPatient> served = List.of();
@@ -16,6 +17,11 @@ final class ServedTableModel extends AbstractTableModel {
         this.served = served;
         this.avatars = served.stream().<Icon>map(s -> new PatientAvatar(s.patient())).toList();
         fireTableDataChanged();
+    }
+
+    @Override
+    public Patient patientAt(int modelRow) {
+        return served.get(modelRow).patient();
     }
 
     @Override
@@ -47,7 +53,7 @@ final class ServedTableModel extends AbstractTableModel {
             case AVATAR_COLUMN -> avatars.get(row);
             case 3 -> s.patient().getName();
             case 4 -> s.patient().getPriority();
-            case 5 -> s.patient().getStatus();
+            case STATUS_COLUMN -> s.patient().getStatus();
             case SERVED_AT_COLUMN -> PatientQueue.TIME_FORMAT.format(s.servedAt());
             default -> "";
         };

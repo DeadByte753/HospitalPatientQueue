@@ -11,9 +11,9 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
-import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
 
+/** Slides a small patient card from the waiting table to the served table in about one second. */
 final class ServeAnimation {
     private static final double DURATION_SECONDS = 1.0;
     private static final int TICK_MS = 16;
@@ -56,38 +56,38 @@ final class ServeAnimation {
 
         MovingPatientCard(Patient patient) {
             this.patient = patient;
-            this.avatar = new PatientAvatar(patient);
-            setPreferredSize(new Dimension(230, 38));
+            this.avatar = new PatientAvatar(patient, 30);
+            setPreferredSize(new Dimension(250, 50));
         }
 
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             try {
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                int w = getWidth();
-                int h = getHeight();
+                Theme.smooth(g2);
+                int w = getWidth() - 4;
+                int h = getHeight() - 5;
 
-                g2.setColor(new Color(0, 0, 0, 40));
-                g2.fill(new RoundRectangle2D.Double(3, 3, w - 4, h - 4, 14, 14));
-                RoundRectangle2D shape = new RoundRectangle2D.Double(0, 0, w - 4, h - 4, 14, 14);
+                g2.setColor(new Color(15, 23, 42, 30));
+                g2.fill(new RoundRectangle2D.Double(2, 4, w, h, 14, 14));
+                RoundRectangle2D shape = new RoundRectangle2D.Double(0, 0, w, h, 14, 14);
                 g2.setColor(Color.WHITE);
                 g2.fill(shape);
-                g2.setColor(patient.getPriority().getColor());
-                g2.setStroke(new BasicStroke(2f));
+                g2.setColor(Theme.BORDER);
+                g2.setStroke(new BasicStroke(1f));
                 g2.draw(shape);
+                g2.setColor(patient.getPriority().getColor());
+                g2.fill(new RoundRectangle2D.Double(0, 0, 5, h, 5, 5));
 
-                int iconY = (h - 4 - avatar.getIconHeight()) / 2;
-                avatar.paintIcon(this, g2, 6, iconY);
+                avatar.paintIcon(this, g2, 14, (h - avatar.getIconHeight()) / 2);
 
-                int textX = 6 + avatar.getIconWidth() + 8;
-                g2.setColor(Color.BLACK);
-                g2.setFont(getFont().deriveFont(Font.BOLD, 12f));
-                g2.drawString(patient.getName(), textX, 15);
-                g2.setColor(Color.DARK_GRAY);
-                g2.setFont(getFont().deriveFont(Font.PLAIN, 11f));
-                g2.drawString(patient.getId() + "  -  " + patient.getPriority() + "  -  Serving...", textX, 29);
+                int textX = 14 + avatar.getIconWidth() + 10;
+                g2.setColor(Theme.TEXT);
+                g2.setFont(Theme.font(Font.BOLD, 13f));
+                g2.drawString(patient.getName(), textX, 19);
+                g2.setColor(Theme.ACCENT_DARK);
+                g2.setFont(Theme.font(Font.PLAIN, 11.5f));
+                g2.drawString("Serving  ·  " + patient.getId(), textX, 35);
             } finally {
                 g2.dispose();
             }

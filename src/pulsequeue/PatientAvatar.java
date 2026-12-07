@@ -7,18 +7,24 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 
+/** A round avatar with the patient's initials, tinted with their priority color. */
 public class PatientAvatar implements Icon {
-    private static final int SIZE = 28;
+    private static final int DEFAULT_SIZE = 30;
 
     private final String initials;
     private final Color color;
+    private final int size;
 
     public PatientAvatar(Patient patient) {
+        this(patient, DEFAULT_SIZE);
+    }
+
+    public PatientAvatar(Patient patient, int size) {
         this.initials = initialsOf(patient.getName());
         this.color = patient.getPriority().getColor();
+        this.size = size;
     }
 
     static String initialsOf(String name) {
@@ -35,17 +41,15 @@ public class PatientAvatar implements Icon {
     public void paintIcon(Component c, Graphics g, int x, int y) {
         Graphics2D g2 = (Graphics2D) g.create();
         try {
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            Theme.smooth(g2);
+            g2.setColor(Theme.tint(color));
+            g2.fill(new Ellipse2D.Double(x, y, size, size));
 
-            g2.setColor(color);
-            g2.fill(new Ellipse2D.Double(x, y, SIZE, SIZE));
-
-            g2.setColor(Color.WHITE);
-            g2.setFont(new Font("SansSerif", Font.BOLD, 12));
+            g2.setColor(Theme.deep(color));
+            g2.setFont(Theme.font(Font.BOLD, size * 0.38f));
             FontMetrics fm = g2.getFontMetrics();
-            int textX = x + (SIZE - fm.stringWidth(initials)) / 2;
-            int textY = y + (SIZE - fm.getHeight()) / 2 + fm.getAscent();
+            int textX = x + (size - fm.stringWidth(initials)) / 2;
+            int textY = y + (size - fm.getHeight()) / 2 + fm.getAscent();
             g2.drawString(initials, textX, textY);
         } finally {
             g2.dispose();
@@ -54,11 +58,11 @@ public class PatientAvatar implements Icon {
 
     @Override
     public int getIconWidth() {
-        return SIZE;
+        return size;
     }
 
     @Override
     public int getIconHeight() {
-        return SIZE;
+        return size;
     }
 }

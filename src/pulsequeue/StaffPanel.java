@@ -1,8 +1,8 @@
 package pulsequeue;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.Icon;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -12,11 +12,9 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
-import java.awt.RenderingHints;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
@@ -24,6 +22,7 @@ import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 
+/** The "Care team" list in the sidebar: each group member as a doctor, nurse or receptionist. */
 @SuppressWarnings("serial")
 public final class StaffPanel extends JPanel {
     public enum Role {
@@ -54,130 +53,102 @@ public final class StaffPanel extends JPanel {
             new Member("Xandie", Role.DOCTOR)
     );
 
-    private static final Color HEADER_DARK = new Color(0x0D, 0x47, 0xA1);
-    private static final Color HEADER_LIGHT = new Color(0x19, 0x76, 0xD2);
-    private static final Color SUBTLE_TEXT = new Color(0xBB, 0xDE, 0xFB);
-
-    private static final double FIGURE_SCALE = 0.42;
-
     public StaffPanel(List<Member> members) {
-        setLayout(new BorderLayout(16, 0));
-        setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
-        add(createTitle(), BorderLayout.WEST);
+        setOpaque(false);
+        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
-        JPanel badges = new JPanel();
-        badges.setOpaque(false);
-        badges.setLayout(new BoxLayout(badges, BoxLayout.X_AXIS));
-        badges.add(javax.swing.Box.createHorizontalGlue());
-        for (int i = 0; i < members.size(); i++) {
-            if (i > 0) {
-                badges.add(javax.swing.Box.createHorizontalStrut(8));
-            }
-            badges.add(createBadge(members.get(i)));
-        }
-        add(badges, BorderLayout.CENTER);
-    }
+        JLabel heading = new JLabel("CARE TEAM");
+        heading.setFont(Theme.font(Font.BOLD, 11f));
+        heading.setForeground(Theme.SIDEBAR_MUTED);
+        heading.setBorder(BorderFactory.createEmptyBorder(0, 10, 8, 0));
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        add(heading);
 
-    @Override
-    protected void paintComponent(Graphics g) {
-        Graphics2D g2 = (Graphics2D) g.create();
-        try {
-            g2.setPaint(new GradientPaint(0, 0, HEADER_DARK, getWidth(), 0, HEADER_LIGHT));
-            g2.fillRect(0, 0, getWidth(), getHeight());
-        } finally {
-            g2.dispose();
+        for (Member member : members) {
+            add(createRow(member));
         }
     }
 
-    private static JPanel createTitle() {
-        JLabel title = new JLabel("PulseQueue", new MedicalCrossIcon(), JLabel.LEFT);
-        title.setIconTextGap(10);
-        title.setForeground(Color.WHITE);
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
-
-        JLabel subtitle = new JLabel("Priority triage dashboard");
-        subtitle.setForeground(SUBTLE_TEXT);
-        subtitle.setFont(subtitle.getFont().deriveFont(12f));
-        subtitle.setBorder(BorderFactory.createEmptyBorder(0, 42, 0, 0));
-
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setOpaque(false);
-        panel.add(title, BorderLayout.CENTER);
-        panel.add(subtitle, BorderLayout.SOUTH);
-        return panel;
-    }
-
-    private static JPanel createBadge(Member member) {
-        JPanel badge = new JPanel(new BorderLayout(6, 0)) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                try {
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    g2.setColor(new Color(255, 255, 255, 34));
-                    g2.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 14, 14));
-                } finally {
-                    g2.dispose();
-                }
-            }
-        };
-        badge.setOpaque(false);
-        badge.setBorder(BorderFactory.createEmptyBorder(3, 4, 3, 8));
-
+    private static JComponent createRow(Member member) {
         JLabel name = new JLabel(member.fullName());
-        name.setForeground(Color.WHITE);
-        name.setFont(name.getFont().deriveFont(Font.BOLD, 11.5f));
+        name.setFont(Theme.font(Font.BOLD, 13f));
+        name.setForeground(Theme.SIDEBAR_TEXT);
 
         JLabel role = new JLabel(member.role().toString());
-        role.setForeground(SUBTLE_TEXT);
-        role.setFont(role.getFont().deriveFont(11f));
+        role.setFont(Theme.font(Font.PLAIN, 11.5f));
+        role.setForeground(Theme.SIDEBAR_MUTED);
 
         JPanel text = new JPanel();
         text.setOpaque(false);
         text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
-        text.add(javax.swing.Box.createVerticalGlue());
+        text.add(Box.createVerticalGlue());
         text.add(name);
         text.add(role);
-        text.add(javax.swing.Box.createVerticalGlue());
+        text.add(Box.createVerticalGlue());
 
-        badge.add(new StaffFigure(member.role(), FIGURE_SCALE), BorderLayout.WEST);
-        badge.add(text, BorderLayout.CENTER);
-        badge.setMaximumSize(badge.getPreferredSize());
-        return badge;
+        JPanel row = new JPanel(new BorderLayout(10, 0));
+        row.setOpaque(false);
+        row.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
+        row.add(new FigureBadge(member.role()), BorderLayout.WEST);
+        row.add(text, BorderLayout.CENTER);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+        return row;
     }
 
-    private static class MedicalCrossIcon implements Icon {
-        private static final int SIZE = 32;
+    private static Color roleColor(Role role) {
+        return switch (role) {
+            case DOCTOR -> new Color(0x3B, 0x82, 0xF6);
+            case NURSE -> new Color(0x14, 0xB8, 0xA6);
+            case RECEPTIONIST -> new Color(0xA7, 0x8B, 0xFA);
+        };
+    }
+
+    /** A round badge showing the head and shoulders of the role's character. */
+    private static final class FigureBadge extends JComponent {
+        private static final int SIZE = 34;
+        private final Role role;
+        private final StaffFigure figure;
+
+        FigureBadge(Role role) {
+            this.role = role;
+            this.figure = new StaffFigure(role, 0.36);
+            Dimension size = new Dimension(SIZE, SIZE);
+            setPreferredSize(size);
+            setMinimumSize(size);
+            setMaximumSize(size);
+        }
 
         @Override
-        public void paintIcon(Component c, Graphics g, int x, int y) {
+        protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             try {
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(Color.WHITE);
-                g2.fill(new Ellipse2D.Double(x, y, SIZE, SIZE));
-                g2.setColor(new Color(0xD3, 0x2F, 0x2F));
-                g2.fill(new Rectangle2D.Double(x + 13, y + 7, 6, 18));
-                g2.fill(new Rectangle2D.Double(x + 7, y + 13, 18, 6));
+                Theme.smooth(g2);
+                int y = (getHeight() - SIZE) / 2;
+                Ellipse2D circle = new Ellipse2D.Double(0, y, SIZE, SIZE);
+                g2.setColor(Theme.blend(roleColor(role), Theme.SIDEBAR, 0.72));
+                g2.fill(circle);
+                g2.clip(circle);
+                g2.translate((SIZE - StaffFigure.BASE_WIDTH * 0.36) / 2, y + 2);
+                figure.paintFigure(g2);
             } finally {
                 g2.dispose();
             }
-        }
-
-        @Override
-        public int getIconWidth() {
-            return SIZE;
-        }
-
-        @Override
-        public int getIconHeight() {
-            return SIZE;
+            Graphics2D ring = (Graphics2D) g.create();
+            try {
+                Theme.smooth(ring);
+                ring.setColor(Theme.alpha(roleColor(role), 160));
+                ring.setStroke(new BasicStroke(1.5f));
+                ring.draw(new Ellipse2D.Double(0.75, (getHeight() - SIZE) / 2.0 + 0.75, SIZE - 1.5, SIZE - 1.5));
+            } finally {
+                ring.dispose();
+            }
         }
     }
 
-    private static class StaffFigure extends JComponent {
-        private static final int BASE_WIDTH = 90;
-        private static final int BASE_HEIGHT = 100;
+    /** A small cartoon of a doctor, nurse or receptionist, drawn with shapes. */
+    private static final class StaffFigure {
+        static final int BASE_WIDTH = 90;
         private static final Color SKIN = new Color(0xF1, 0xC2, 0x7D);
         private static final Color HAIR = new Color(0x4E, 0x34, 0x2E);
         private static final Color OUTLINE = new Color(0x60, 0x60, 0x60);
@@ -188,23 +159,15 @@ public final class StaffPanel extends JPanel {
         StaffFigure(Role role, double scale) {
             this.role = role;
             this.scale = scale;
-            Dimension size = new Dimension((int) Math.ceil(BASE_WIDTH * scale), (int) Math.ceil(BASE_HEIGHT * scale));
-            setPreferredSize(size);
-            setMinimumSize(size);
-            setMaximumSize(size);
         }
 
-        @Override
-        protected void paintComponent(Graphics g) {
+        void paintFigure(Graphics2D g) {
             Graphics2D g2 = (Graphics2D) g.create();
             try {
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.scale(scale, scale);
                 double cx = BASE_WIDTH / 2.0;
-
                 drawBody(g2, cx);
                 drawHead(g2, cx);
-
                 if (role == Role.NURSE) {
                     drawNurseCap(g2, cx);
                 } else if (role == Role.RECEPTIONIST) {

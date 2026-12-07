@@ -7,10 +7,14 @@ import java.awt.Component;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
 
 final class PulseLogo {
     private static final int BASE = 512;
@@ -41,6 +45,22 @@ final class PulseLogo {
                 return size;
             }
         };
+    }
+
+    /** The logo at the sizes Windows uses for the title bar and taskbar. */
+    static List<Image> windowIcons() {
+        List<Image> images = new ArrayList<>();
+        for (int size : new int[]{16, 24, 32, 48, 64}) {
+            BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g2 = image.createGraphics();
+            try {
+                paint(g2, size);
+            } finally {
+                g2.dispose();
+            }
+            images.add(image);
+        }
+        return images;
     }
 
     static void paint(Graphics2D g, int size) {
