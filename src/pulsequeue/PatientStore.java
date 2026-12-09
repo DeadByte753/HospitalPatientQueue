@@ -82,7 +82,7 @@ public final class PatientStore {
                 skipped++;
             }
         }
-        queue.rebuildUndoStack(); // so Undo works for patients loaded from the file
+        queue.rebuildUndoStack();
         return new LoadResult(loaded, skipped, null);
     }
 
@@ -96,12 +96,10 @@ public final class PatientStore {
                 servedAt);
     }
 
-    // Tabs and line breaks would break the file format, so they become spaces.
     private static String clean(String text) {
         return text.replaceAll("[\\t\\r\\n]", " ").trim();
     }
 
-    // Returns false for any line that is broken, so the caller can skip it.
     private static boolean restoreLine(String line, PatientQueue queue) {
         String[] parts = line.split(SEPARATOR, -1);
         if (parts.length != 6) {

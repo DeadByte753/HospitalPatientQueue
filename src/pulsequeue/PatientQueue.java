@@ -23,9 +23,6 @@ public class PatientQueue {
     private final PriorityQueue<Patient> waiting = new PriorityQueue<>(ORDER);
     private final List<ServedPatient> served = new ArrayList<>();
 
-    // Stack of registrations, newest on top. push() puts a new patient on top,
-    // pop() takes the top one off. Undo works like this because the most recent
-    // registration is always the one on top.
     private final Deque<Patient> registrations = new ArrayDeque<>();
 
     private long arrivalCounter = 0;
@@ -62,7 +59,7 @@ public class PatientQueue {
         }
         Patient patient = new Patient(id.trim(), name.trim(), priority, ++arrivalCounter);
         waiting.add(patient);
-        registrations.push(patient); // push: put the new registration on top of the stack
+        registrations.push(patient);
         return patient;
     }
 
@@ -72,7 +69,6 @@ public class PatientQueue {
      * other way are skipped. Returns the undone patient, or null if there is nothing to undo.
      */
     public Patient peekLastRegistration() {
-        // Iterating a Deque goes from the top (newest) down, so this reads the stack without popping.
         for (Patient p : registrations) {
             if (isRegistered(p)) {
                 return p;
@@ -87,7 +83,7 @@ public class PatientQueue {
 
     public Patient undoLastRegistration() {
         while (!registrations.isEmpty()) {
-            Patient last = registrations.pop(); // pop: take the top registration off the stack
+            Patient last = registrations.pop();
             if (waiting.remove(last)) {
                 return last;
             }
@@ -174,8 +170,6 @@ public class PatientQueue {
         return countFrom(served, 0, priority);
     }
 
-    // Recursion: the method calls itself with the next index until it reaches the end of the list.
-    // Base case: index past the end, which returns 0. Each call adds 1 if this patient matches.
     private static int countFrom(List<ServedPatient> list, int index, Priority priority) {
         if (index >= list.size()) {
             return 0;

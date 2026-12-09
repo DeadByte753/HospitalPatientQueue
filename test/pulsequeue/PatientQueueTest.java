@@ -166,7 +166,7 @@ public class PatientQueueTest {
         check(queue.validateRegistration("E", "Again", Priority.LOW).isEmpty(),
                 "the undone ID E can be used again");
 
-        queue.serveNext(); // serves A, the highest priority left
+        queue.serveNext();
         check(queue.undoLastRegistration().getId().equals("C"), "undo still removes C after a serve");
 
         check(queue.undoLastRegistration().getId().equals("B"), "undo removes B");
@@ -184,7 +184,7 @@ public class PatientQueueTest {
         map.addCorridor("Waiting Room", "X-Ray");
         map.addCorridor("X-Ray", "Ward A");
         map.addCorridor("Pharmacy", "Ward A");
-        map.addRoom("Morgue"); // a room with no corridors
+        map.addRoom("Morgue");
 
         check(map.shortestPath("Entrance", "Ward A").equals(List.of("Entrance", "Triage", "Pharmacy", "Ward A")),
                 "shortest route Entrance to Ward A is through Pharmacy (3 corridors, not 4)");
@@ -203,7 +203,7 @@ public class PatientQueueTest {
             Path file = dir.resolve("patients.txt");
 
             PatientQueue original = sampleQueue();
-            original.serveNext(); // A is served
+            original.serveNext();
             PatientStore.save(file, original);
 
             PatientQueue restored = new PatientQueue();

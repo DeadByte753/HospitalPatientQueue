@@ -334,7 +334,7 @@ public final class QueueFrame extends JFrame {
 
     private void undoRegistration() {
         if (serving) {
-            return; // an animation is running, so wait until it finishes
+            return;
         }
         Patient last = queue.peekLastRegistration();
         if (last == null) {

@@ -16,7 +16,6 @@ import java.util.Set;
  * that connects two rooms in both directions. It is separate from the patient queue.
  */
 public final class HospitalMap {
-    // Adjacency list: for each room, the set of rooms you can walk to directly.
     private final Map<String, Set<String>> corridors = new HashMap<>();
 
     public void addRoom(String room) {
@@ -39,11 +38,8 @@ public final class HospitalMap {
             return List.of();
         }
 
-        // Queue: rooms waiting to be explored. The first room added is explored first,
-        // so the search spreads out one corridor at a time, like ripples in water.
         Deque<String> queue = new ArrayDeque<>();
         Set<String> visited = new HashSet<>();
-        // For each room reached, the room we came from. Used to rebuild the route.
         Map<String, String> cameFrom = new HashMap<>();
 
         queue.add(start);
@@ -55,16 +51,15 @@ public final class HospitalMap {
                 return rebuildPath(cameFrom, start, goal);
             }
             for (String next : corridors.get(room)) {
-                if (visited.add(next)) { // the first time we reach a room is the shortest way there
+                if (visited.add(next)) {
                     cameFrom.put(next, room);
                     queue.add(next);
                 }
             }
         }
-        return List.of(); // no corridor chain leads to the goal
+        return List.of();
     }
 
-    // Walks back from the goal to the start, then reverses the list.
     private static List<String> rebuildPath(Map<String, String> cameFrom, String start, String goal) {
         List<String> path = new ArrayList<>();
         for (String room = goal; room != null; room = cameFrom.get(room)) {
