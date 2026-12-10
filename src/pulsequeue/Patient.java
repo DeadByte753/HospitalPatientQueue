@@ -22,9 +22,7 @@ public class Patient {
     private final String id;
     private final String name;
     private final Priority priority;
-
     private final long arrivalOrder;
-
     private Status status = Status.WAITING;
 
     public Patient(String id, String name, Priority priority, long arrivalOrder) {
@@ -72,7 +70,7 @@ public class Patient {
     }
 
     @Override
-    public int hashCode() {
+    public int hashCode() { 
         return Objects.hash(id);
     }
 }

@@ -63,11 +63,7 @@ public class PatientQueue {
         return patient;
     }
 
-    /**
-     * Undoes the most recent registration, whether the patient is still waiting or already served.
-     * Uses pop() to take the newest registration off the stack. Patients that were removed some
-     * other way are skipped. Returns the undone patient, or null if there is nothing to undo.
-     */
+    
     public Patient peekLastRegistration() {
         for (Patient p : registrations) {
             if (isRegistered(p)) {
@@ -133,11 +129,6 @@ public class PatientQueue {
         served.add(new ServedPatient(patient, servedAt));
         arrivalCounter = Math.max(arrivalCounter, patient.getArrivalOrder());
     }
-
-    /**
-     * Rebuilds the undo stack from the patients already in the queue, in arrival order.
-     * Pushing the oldest first leaves the newest arrival on top, so undo removes it first.
-     */
     public void rebuildUndoStack() {
         List<Patient> all = new ArrayList<>(waiting);
         for (ServedPatient s : served) {
@@ -165,7 +156,6 @@ public class PatientQueue {
         return List.copyOf(served);
     }
 
-    /** Counts served patients with the given priority, using recursion over the served list. */
     public int countServedByPriority(Priority priority) {
         return countFrom(served, 0, priority);
     }

@@ -4,13 +4,13 @@ import javax.swing.Icon;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
+import java.awt.geom.Area;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.Path2D;
+import java.awt.geom.Line2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -18,6 +18,7 @@ import java.util.List;
 
 final class PulseLogo {
     private static final int BASE = 512;
+    private static final Color TEAL = new Color(0x0F, 0x76, 0x6E);
 
     private PulseLogo() {
     }
@@ -63,6 +64,7 @@ final class PulseLogo {
         return images;
     }
 
+    /** Draws a teal queue ticket with a white cross, perforation and dots. */
     static void paint(Graphics2D g, int size) {
         Graphics2D g2 = (Graphics2D) g.create();
         try {
@@ -71,39 +73,23 @@ final class PulseLogo {
             double k = size / (double) BASE;
             g2.scale(k, k);
 
-            RoundRectangle2D tile = new RoundRectangle2D.Double(0, 0, BASE, BASE, 112, 112);
-            g2.setPaint(new GradientPaint(0, 0, new Color(0x00, 0x89, 0x7B), BASE, BASE, new Color(0x15, 0x65, 0xC0)));
-            g2.fill(tile);
+            Area ticket = new Area(new RoundRectangle2D.Double(66, 126, 380, 260, 40, 40));
+            ticket.subtract(new Area(new Ellipse2D.Double(30, 220, 72, 72)));
+            ticket.subtract(new Area(new Ellipse2D.Double(410, 220, 72, 72)));
+            g2.setColor(TEAL);
+            g2.fill(ticket);
 
-            g2.setColor(new Color(255, 255, 255, 40));
-            g2.fill(new Ellipse2D.Double(-120, -160, 420, 420));
-
-            Path2D.Double pulse = new Path2D.Double();
-            double y = 280;
-            pulse.moveTo(58, y);
-            pulse.lineTo(150, y);
-            pulse.lineTo(190, 200);
-            pulse.lineTo(236, 352);
-            pulse.lineTo(276, 232);
-            pulse.lineTo(306, y);
-            pulse.lineTo(352, y);
             g2.setColor(Color.WHITE);
-            g2.setStroke(new BasicStroke(30f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g2.draw(pulse);
+            g2.fill(new RoundRectangle2D.Double(248.5, 229.5, 136, 53, 10, 10));
+            g2.fill(new RoundRectangle2D.Double(290, 188, 53, 136, 10, 10));
 
-            Color[] colors = {
-                    new Color(0xD3, 0x2F, 0x2F),
-                    new Color(0xF5, 0x7C, 0x00),
-                    new Color(0x38, 0x8E, 0x3C)
-            };
-            double[] dotY = {176, 256, 336};
-            for (int i = 0; i < dotY.length; i++) {
-                g2.setColor(colors[i]);
-                g2.fill(new Ellipse2D.Double(392, dotY[i] - 26, 52, 52));
-                g2.setColor(Color.WHITE);
-                g2.setStroke(new BasicStroke(6f));
-                g2.draw(new Ellipse2D.Double(392, dotY[i] - 26, 52, 52));
+            for (double dotY : new double[]{206, 256, 301}) {
+                g2.fill(new Ellipse2D.Double(121, dotY - 14, 28, 28));
             }
+
+            g2.setStroke(new BasicStroke(9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
+                    0f, new float[]{14f, 12f}, 0f));
+            g2.draw(new Line2D.Double(182, 157, 182, 343));
         } finally {
             g2.dispose();
         }
